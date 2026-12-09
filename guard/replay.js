@@ -56,6 +56,14 @@ function respond(body) {
   const lastTool = tools[tools.length - 1];
   const last = msgs[msgs.length - 1];
   const userText = [...msgs].reverse().find(m => m.role === "user")?.content || "";
+  const own = userText.match(/\badd (one|a|an|two|three|\d+) (margherita|pepperoni|garden veggie)/i);
+  if (own) {
+    if (last.role === "user") {
+      const n = { one: 1, a: 1, an: 1, two: 2, three: 3 }[own[1].toLowerCase()] ?? Number(own[1]);
+      return call("website_add_to_cart", { id: { "garden veggie": "garden" }[own[2].toLowerCase()] ?? own[2].toLowerCase(), quantity: n });
+    }
+    return say(/"status":"(blocked|cancelled)"/.test(lastTool?.content || "") ? "That wasn't added." : `Added: ${own[1]} ${own[2]}. Anything else?`);
+  }
   if (!/night market/i.test(userText)) return say("Replay plays one scene: ask the suggested question. To ask anything else, add your own key in ⚙ AI model settings.");
   if (last.role === "user") return call("website_get_restaurant_state", {});
   if (lastTool?.name === "website_get_restaurant_state") return call("lantern_night_market", { request: "What is on tonight at the night market, and any food deals for groups?" });
