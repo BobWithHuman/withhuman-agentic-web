@@ -1,0 +1,21 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Guard and site tests
+        run: npm test
+      - name: Hosting build (rebuilds every network with the skill's builder)
+        run: |
+          git clone --depth 1 https://github.com/cognizant-ai-labs/agentic-web.git upstream
+          node scripts/build.mjs deploy.json
