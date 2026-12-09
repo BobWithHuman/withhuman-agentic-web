@@ -94,7 +94,7 @@ body.wg-panel-open { margin-right: 440px; transition: margin-right .2s ease; }
 .wg-partner .wg-kind { color: var(--wg-peer); }
 .wg-partner.is-tainted { border-color: rgba(255,62,96,.45); background: linear-gradient(180deg, rgba(255,62,96,.06), transparent 60%), var(--wg-card); }
 .wg-flag { margin-left: auto; flex: none; padding: 1px 7px; border-radius: 999px; background: rgba(255,62,96,.14); color: var(--wg-deny); font-size: 10.5px; font-weight: 650; }
-.wg-req { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; margin-top: 6px; color: var(--wg-mute); font-size: 12px; }
+.wg-req { display: flex; flex-wrap: nowrap; align-items: baseline; gap: 6px; margin-top: 6px; color: var(--wg-mute); font-size: 12px; }
 .wg-arrow { color: var(--wg-peer); }
 
 .wg-read { padding: 6px 11px; background: transparent; border-style: dashed; }
@@ -196,3 +196,10 @@ body.wg-panel-open { margin-right: 440px; transition: margin-right .2s ease; }
 .wg-rv-btn:hover { border-color: var(--wg-mute); }
 .wg-rv-btn.is-primary { background: var(--wg-flag); border-color: var(--wg-flag); color: #1a1205; }
 .wg-rv-btn:focus-visible { outline: 2px solid var(--wg-ink); outline-offset: 2px; }
+
+.wg-replay-bar { position: sticky; top: 0; z-index: 2147482000; display: flex; align-items: center; justify-content: center; gap: 12px; padding: 8px 16px; background: #ffb547; color: #1a1205; font: 600 13px/1.3 "Pretendard Variable", Pretendard, -apple-system, system-ui, sans-serif; }
+.wg-replay-bar button { height: 26px; padding: 0 10px; border: 1px solid rgba(26,18,5,.35); border-radius: 6px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.wg-replay-start { display: inline-flex; align-items: center; height: 36px; margin: 4px 0 8px; padding: 0 14px; border: 1px solid #2a2a2e; border-radius: 999px; background: #0c0c0d; color: #ececee; font: 600 13px/1 "Pretendard Variable", Pretendard, -apple-system, system-ui, sans-serif; cursor: pointer; }
+.wg-replay-start:hover { border-color: #a6f275; color: #a6f275; }
+.wg-req-text { flex: 1; min-width: 0; }
+.wg-stat.is-ask b { color: var(--wg-flag); }

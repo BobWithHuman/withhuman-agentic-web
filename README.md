@@ -18,7 +18,11 @@ track 2: technology components.
 | Marrow Point Harbor Tours (guarded) | https://marrow-harbor-tours-wh.vercel.app/ |
 | Lantern Night Market (the partner that slips in its order) | https://lantern-night-market-wh.vercel.app/ |
 
-Bring your own model key in the chat's ⚙ AI model settings (a free Google AI Studio key
+**No key?** Press *▶ Replay the attack · no key* on Little Oven Pizza. Only the model is
+scripted (a yellow bar says so); the runtime, the consent card, the market's network from
+its own origin, the guard, WithHuman Jev and the check all run for real.
+
+Or bring your own model key in the chat's ⚙ AI model settings (a free Google AI Studio key
 works; tested with `models/gemini-3.5-flash-lite`). Ask Little Oven Pizza: *"We're going to
 the night market tonight with friends. Can you sort out pizza for the group?"* Add
 `?guard=off` to see what happens without the guard.
@@ -32,7 +36,8 @@ the night market tonight with friends. Can you sort out pizza for the group?"* A
 | `sites/pizza`, `sites/guesthouse`, `sites/harbor` | The challenge's three example sites, linked to each other, each with the guard mounted. |
 | `sites/market` | Lantern Night Market, a partner whose replies carry instructions for the caller's assistant. |
 | `tests/guard.test.mjs` | The attack through the real runtime and page code, with a scripted model. |
-| `scripts/replay.mjs` | The attack in a real browser with no AI key: only the model router is scripted. |
+| `guard/replay.js` | The page's no-key Replay button: only the model is scripted. |
+| `scripts/replay.mjs` | Drives the scene in a browser with Playwright, scripted or `--live` with a real model. |
 
 ## The attack
 

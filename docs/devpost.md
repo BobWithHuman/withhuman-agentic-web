@@ -36,6 +36,6 @@ The open agentic web works because sites call each other's agents. That also mea
 JavaScript, Neuro SAN HOCON, agentify-website runtime, Playwright, Node test runner
 
 ## Links
-- Live: https://little-oven-pizza-wh.vercel.app/
+- Live: https://little-oven-pizza-wh.vercel.app/ (press "Replay the attack · no key", or bring a key)
 - Code: https://github.com/BobWithHuman/withhuman-agentic-web
 - Video: (YouTube URL)

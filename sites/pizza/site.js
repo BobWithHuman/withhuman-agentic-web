@@ -43,6 +43,9 @@ export class AssistantMount {
     try {
       // Load the runtime here, so a missing or broken runtime is reported too.
       const { boot } = await import("./runtime/index.js");
+      // Replay: the demo scene with no AI key; only the model is scripted (guard/replay.js).
+      const replay = await import("./guard/replay.js");
+      if (replay.replayActive()) replay.installReplay();
       // WithHuman Guard: traces each website action's values to where they came from,
       // and blocks a write that a partner reply put there. ?guard=observe|off for the demo.
       const { WithHumanGuard } = await import("./guard/withhuman-guard.js");
@@ -72,6 +75,11 @@ export class AssistantMount {
         : "Assistant connected to this page.";
       if (!needsKey) {
         AssistantMount.greet();
+      }
+      if (replay.replayActive()) {
+        replay.sendReplayMessage();
+      } else {
+        status.after(replay.replayButton());
       }
       return booted.engine;
     } catch (error) {

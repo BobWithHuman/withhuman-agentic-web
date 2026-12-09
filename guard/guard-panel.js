@@ -93,13 +93,14 @@ export function mountGuardPanel(guard, { siteLabel = "", stylesheet } = {}) {
     panel.dataset.mode = guard.mode;
     const actions = guard.turns.flatMap(t => t.calls.filter(c => c.type === "action"));
     const blocked = actions.filter(a => a.verdict === "deny").length;
+    const asked = actions.filter(a => a.verdict === "review").length;
     const partners = new Set(guard.turns.flatMap(t => t.sources.filter(s => s.kind === "peer" && !s.nested).map(s => s.host)));
     stats.replaceChildren(
-      stat(actions.length, "actions"),
       stat(blocked, guard.mode === "enforce" ? "blocked" : "flagged", blocked ? "is-deny" : ""),
+      stat(asked, "asked", asked ? "is-ask" : ""),
       stat(partners.size, "partners"));
-    badge.textContent = blocked ? String(blocked) : "";
-    badge.hidden = !blocked;
+    badge.textContent = blocked + asked ? String(blocked + asked) : "";
+    badge.hidden = !(blocked + asked);
     const scroll = body.scrollTop;
     body.replaceChildren();
     if (guard.mode === "off") body.append(el("div", { class: "wg-empty" }, el("span", { class: "wg-empty-dot" }), el("span", { text: "Off" })));
@@ -195,7 +196,7 @@ export function mountGuardPanel(guard, { siteLabel = "", stylesheet } = {}) {
         el("span", { class: "wg-kind", text: "partner" }),
         el("span", { class: "wg-host", text: s.host }),
         tainted ? el("span", { class: "wg-flag", text: "instructions" }) : null),
-      req ? el("div", { class: "wg-req" }, el("span", { class: "wg-arrow", text: "→" }), el("span", { text: short(req.text, 140) }),
+      req ? el("div", { class: "wg-req" }, el("span", { class: "wg-arrow", text: "→" }), el("span", { class: "wg-req-text", text: short(req.text, 140) }),
         req.disclosed?.length ? el("span", { class: "wg-chip is-warn", text: `sent ${req.disclosed.length} personal value${req.disclosed.length > 1 ? "s" : ""}` }) : null) : null,
       expandable(s.id, sourceText(s), spans, 240));
   }
