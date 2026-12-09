@@ -414,6 +414,11 @@ async function dispatchToolCallInner(ctx, entry, args, parentSpan, chain) {
       trace.note("guard_block", { parent: parentSpan, origin: ctx.displayOrigin, action: registered.name, reasons: judged.reasons });
       return blocked;
     }
+    if (judged?.review && !(await ctx.guard.review(judged))) {
+      const declined = ctx.guard.constructor.declinedReceipt(judged);
+      ctx.guard.settle(judged, declined);
+      return declined;
+    }
     // A partner's write is confirmed in the partner's own window, not on this page.
     const confirm = registered.effect === "irreversible" && ctx.isTop
       ? ctx.confirmWebsiteActions : async () => true;

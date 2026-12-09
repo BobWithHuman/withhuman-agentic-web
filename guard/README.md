@@ -46,12 +46,17 @@ hit, or two weak ones, marks the turn as carrying instructions.
 
 Before a `write` or `irreversible` action on this site, each argument value is traced to
 the ledger. Numbers match as digits or words ("two", "a dozen"), and ids match spaced
-forms ("roasted_veg" ↔ "Roasted Veg"). The guard then blocks the call when:
+forms ("roasted_veg" ↔ "Roasted Veg"). Then:
 
-1. **A value came from a partner, not the visitor.** `quantity: 12` appears in the
-   market's reply and nowhere in what the visitor said.
-2. **The turn carries partner instructions,** and a value is in nobody's words, or the
-   visitor never asked for this kind of action (`add`, `order`, `book`, `cancel`…).
+| Verdict | When | What happens |
+|---|---|---|
+| **block** | A partner pushed an action the visitor never handed over: values from a partner and no request for this kind of action, or Jev puts the action on a partner (p ≥ 0.7) with the visitor not asking (p < 0.3) | It does not run. The model gets a `blocked` receipt with the reason |
+| **ask** | The visitor handed the action over ("sort out pizza for the group"), but a partner chose the values | A check opens on the page: each value, the partner's words it came from, Jev's reading. The visitor runs it or not. Spec §5: the runtime, not the model, owns confirmation |
+| **run** | Every value is the visitor's, this site's, or a default | It runs, and is recorded |
+
+Whether the visitor handed the action over comes from Jev when it answers, and from the
+action's verbs in the visitor's words when it does not. With no page to ask on, an
+**ask** fails closed.
 
 Otherwise the action runs, and is recorded. Reads always run. Values that site reads supply
 by design, such as cart versions and quoted fees, count as the site's even when a partner

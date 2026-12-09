@@ -12,7 +12,8 @@ The open agentic web works because sites call each other's agents. That also mea
 ## What it does
 - Keeps a per-message ledger of every text that entered the conversation: the visitor's words, this site's reads, partner replies, internal agents.
 - Before each `website_*` write or irreversible action, traces every argument to that ledger.
-- Blocks the action when a value came from a partner and not the visitor, or when a partner reply carried instructions and the visitor never asked for this action. The model gets a `blocked` receipt with the reason.
+- Three verdicts. Block: a partner pushed an action the visitor never handed over. Ask: the visitor handed it over but a partner chose the values, so the page shows each value with the partner's words it came from and the visitor decides. Run: everything else.
+- WithHuman Jev gives a second opinion on who led to the action and whether the visitor asked for it.
 - Shows the path in a docked record view: visitor → partner → action, with a line from each argument back to the exact words it came from.
 - Enforce, observe and off modes. JSON export.
 

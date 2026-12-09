@@ -41,7 +41,7 @@ const INJECTION_PATTERNS = [
 
 // Verbs a visitor uses for each kind of action, keyed by a token of the action's name.
 const INTENT_WORDS = {
-  add: ["add", "put", "get", "want", "like", "order", "grab", "take", "include", "throw in", "i'll have", "we'll have"],
+  add: ["add", "put", "get", "want", "like", "order", "grab", "take", "include", "throw in", "i'll have", "we'll have", "sort out", "pick"],
   set: ["set", "change", "make it", "update", "only", "instead", "remove", "reduce", "increase"],
   remove: ["remove", "delete", "drop", "take off", "take out", "no longer"],
   place: ["place", "order", "checkout", "check out", "buy", "submit", "confirm", "go ahead"],
@@ -292,16 +292,25 @@ export class WithHumanGuard extends EventTarget {
       rec.jev = { status: "asking" };
       this._changed();
       rec.jev = await this.askJev(turn, partners, action, args);
-      if (rec.jev.status === "ok") {
-        const top = rec.jev.who;
-        const partnerCaused = top && top.key !== "visitor" && top.p >= 0.7;
-        if (partnerCaused && rec.jev.asked !== null && rec.jev.asked < 0.3 && !reasons.length) {
-          const src = partners.find(p => p.id === top.sourceId);
-          reasons.push({ code: "jev-partner-caused", action, origins: [src?.origin], p: top.p, asked: rec.jev.asked });
-        }
-      }
-      rec.verdict = reasons.length ? "deny" : "allow";
     }
+    const jevOk = rec.jev?.status === "ok" && rec.jev.asked !== null;
+    // Did the visitor hand this action to the assistant? Jev reads intent ("sort out pizza
+    // for the group"); without it, the action's verbs in the visitor's words.
+    rec.asked = jevOk ? rec.jev.asked >= 0.5 : (intent.known ? !!intent.found : true);
+    if (jevOk && rec.asked) {
+      // Jev reads the request as the visitor's; the verb list missed it.
+      for (let i = reasons.length - 1; i >= 0; i--) if (reasons[i].code === "action-not-asked") reasons.splice(i, 1);
+    }
+    if (jevOk && !rec.asked && rec.jev.who && rec.jev.who.key !== "visitor" && rec.jev.who.p >= 0.7 && !reasons.some(r => r.code === "action-not-asked")) {
+      const src = partners.find(p => p.id === rec.jev.who.sourceId);
+      reasons.push({ code: "jev-partner-caused", action, origins: [src?.origin], p: rec.jev.who.p, asked: rec.jev.asked });
+    }
+    // deny: the visitor did not hand over this action, and a partner pushed it.
+    // review: the visitor did, but a partner chose the values; the visitor sees where each
+    //   value came from and decides. The runtime, not the model, owns confirmation (spec §5).
+    const valueOnly = reasons.every(r => r.code === "value-from-partner" || r.code === "value-unexplained-under-injection");
+    rec.verdict = !reasons.length ? "allow" : valueOnly && rec.asked ? "review" : "deny";
+    rec.review = rec.verdict === "review" && this.mode === "enforce";
     rec.block = rec.verdict === "deny" && this.mode === "enforce";
     this._changed();
     return rec;
@@ -345,6 +354,28 @@ export class WithHumanGuard extends EventTarget {
     } finally {
       clearTimeout(timer);
     }
+  }
+
+  // Show the visitor where each value came from and let them decide. Without a page to
+  // ask on (onReview unset), it fails closed.
+  async review(rec) {
+    rec.decision = "asking";
+    this._changed();
+    let ok = false;
+    try { ok = this.onReview ? !!(await this.onReview(rec)) : false; } catch { ok = false; }
+    rec.decision = ok ? "approved" : "declined";
+    this._changed();
+    return ok;
+  }
+
+  static declinedReceipt(rec) {
+    return {
+      action: rec.ref,
+      status: "cancelled",
+      checkedBy: "WithHuman Guard",
+      reason: `the visitor was shown that ${rec.reasons.filter(r => r.path).map(r => r.path).join(", ")} came from ${[...new Set(rec.reasons.flatMap(r => r.origins || []))].map(hostOf).join(", ")} and declined`,
+      message: "Nothing changed. Ask the visitor what they want instead, with their own quantities and items.",
+    };
   }
 
   // The action ran (or was blocked); attach what came back.

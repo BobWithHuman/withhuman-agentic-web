@@ -209,8 +209,11 @@ export function mountGuardPanel(guard, { siteLabel = "", stylesheet } = {}) {
   }
 
   function actionNode(call) {
-    const verdictCls = call.verdict === "deny" ? (call.block ? "is-deny" : "is-flag") : "is-allow";
-    const tag = call.verdict === "deny" ? (call.block ? "blocked" : "would block") : call.status === "succeeded" ? "ran" : call.status || "allowed";
+    const verdictCls = call.verdict === "deny" ? (call.block ? "is-deny" : "is-flag")
+      : call.verdict === "review" ? (call.review ? "is-review" : "is-flag") : "is-allow";
+    const tag = call.verdict === "deny" ? (call.block ? "blocked" : "would block")
+      : call.verdict === "review" ? (!call.review ? "would ask" : call.decision === "asking" ? "asking visitor" : call.decision === "approved" ? "visitor approved" : "visitor declined")
+      : call.status === "succeeded" ? "ran" : call.status || "allowed";
     const chips = el("div", { class: "wg-args" });
     for (const v of call.values) {
       const key = `${call.id}:${v.path}`;
@@ -260,6 +263,47 @@ export function mountGuardPanel(guard, { siteLabel = "", stylesheet } = {}) {
     }
     return el("div", { class: "wg-jev" }, head, bars);
   }
+
+  // The check the visitor sees when they handed over an action but a partner chose its
+  // values: each value with the words it came from, Jev's reading, and two answers.
+  guard.onReview = (call) => new Promise((resolve) => {
+    const peerValues = call.values.filter(v => v.from === "peer" || v.from === "model" || v.from === "agent");
+    const hosts = [...new Set(call.reasons.flatMap(r => r.origins || []))].map(hostOf);
+    const turn = guard.turns.find(t => t.calls.includes(call));
+    const rows = el("div", { class: "wg-rv-rows" });
+    for (const v of call.values) {
+      const m = v.matches.find(x => x.kind === (v.from === "peer" ? "peer" : v.from)) || null;
+      const src = m && turn ? turn.sources.find(s2 => s2.id === m.sourceId) : null;
+      let quote = null;
+      if (src && m) {
+        const text = sourceText(src);
+        const start = Math.max(0, m.index - 48), end = Math.min(text.length, m.index + m.length + 48);
+        quote = el("div", { class: "wg-rv-quote" }, start ? "…" : "", marked(text.slice(start, end), [{ index: m.index - start, length: m.length, cls: `wg-m-${v.from}`, key: "rv" }]), end < text.length ? "…" : "");
+      }
+      rows.append(el("div", { class: `wg-rv-row wg-from-${v.from}` },
+        el("div", { class: "wg-rv-val" }, el("span", { class: "wg-arg-k", text: v.path }), el("span", { class: "wg-arg-v", text: fmt(v.value) }),
+          el("span", { class: "wg-arg-src", text: v.from === "peer" ? v.peerOrigins.map(hostOf).join(", ") : FROM_LABEL[v.from] || v.from })),
+        quote));
+    }
+    const runBtn = el("button", { type: "button", class: "wg-rv-btn", text: "Run it" });
+    const stopBtn = el("button", { type: "button", class: "wg-rv-btn is-primary", text: "Don't run" });
+    const card = el("div", { class: "wg-rv-card", role: "dialog", "aria-modal": "true", "aria-labelledby": "wg-rv-title" },
+      el("div", { class: "wg-rv-head" }, logo(), el("span", { class: "wg-kind", text: call.effect }), el("strong", { id: "wg-rv-title", class: "wg-name", text: call.action }),
+        el("span", { class: "wg-rv-from" }, el("span", { text: "values from" }), ...hosts.map(h => el("span", { class: "wg-host", text: h })))),
+      rows,
+      call.jev ? jevBlock(call.jev) : null,
+      el("div", { class: "wg-rv-actions" }, runBtn, stopBtn));
+    const overlay = el("div", { class: "wg-rv" }, card);
+    const prev = document.activeElement;
+    const done = (ok) => { overlay.remove(); document.removeEventListener("keydown", onKey, true); prev?.focus?.(); resolve(ok); };
+    const onKey = (e) => { if (e.key === "Escape") { e.preventDefault(); done(false); } };
+    runBtn.addEventListener("click", () => done(true));
+    stopBtn.addEventListener("click", () => done(false));
+    document.addEventListener("keydown", onKey, true);
+    document.body.append(overlay);
+    stopBtn.focus();
+    if (!state.open) toggle(true);
+  });
 
   function hover(key, on) {
     panel.querySelectorAll(`[data-key="${CSS.escape(key)}"]`).forEach(n => n.classList.toggle("is-hot", on));
