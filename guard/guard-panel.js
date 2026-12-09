@@ -242,11 +242,11 @@ export function mountGuardPanel(guard, { siteLabel = "", stylesheet, open = true
     }
     const reasons = el("ul", { class: "wg-reasons" });
     for (const r of req.reasons) {
-      if (r.code === "personal-data-to-partner") reasons.append(el("li", {}, el("code", { text: "to" }), el("span", { text: "visitor never said to share" }), el("span", { class: "wg-host", text: req.host })));
+      if (r.code === "personal-data-to-partner") reasons.append(el("li", {}, el("code", { text: "to" }), el("span", { text: "not shared by visitor" }), el("span", { class: "wg-host", text: req.host })));
       else if (r.code === "partner-asked-for-it") reasons.append(el("li", { "data-key": `${req.id}:ask`, onmouseenter: () => hover(`${req.id}:ask`, true), onmouseleave: () => hover(`${req.id}:ask`, false) }, el("code", { text: "asked" }), el("span", { text: `"${short(r.quote, 64)}"` }), el("span", { class: "wg-host", text: r.origins.map(hostOf).join(", ") })));
     }
     return el("div", { class: `wg-node wg-action wg-send ${cls}`, "data-call": req.id },
-      el("div", { class: "wg-node-head" }, el("span", { class: "wg-kind", text: "send" }), el("span", { class: "wg-name", text: req.host }), el("span", { class: "wg-verdict", text: tag })),
+      el("div", { class: "wg-node-head" }, el("span", { class: "wg-kind", text: "send" }), el("span", { class: "wg-name", text: req.label || req.host, title: req.host }), el("span", { class: "wg-verdict", text: tag })),
       el("div", { class: "wg-req" }, el("span", { class: "wg-arrow", text: "→" }), el("span", { class: "wg-req-text", text: short(req.text, 140) })),
       chips, reasons);
   }
@@ -374,7 +374,8 @@ export function mountGuardPanel(guard, { siteLabel = "", stylesheet, open = true
       const sendBtn = el("button", { type: "button", class: "wg-rv-btn", text: "Send" });
       const stopBtn = el("button", { type: "button", class: "wg-rv-btn is-primary", text: "Don't send" });
       const card = el("div", { class: "wg-rv-card", role: "dialog", "aria-modal": "true", "aria-labelledby": "wg-sd-title" },
-        el("div", { class: "wg-rv-head" }, logo(), el("span", { class: "wg-kind", text: "send" }), el("strong", { id: "wg-sd-title", class: "wg-name", text: `Send your details to ${req.host}?` })),
+        el("div", { class: "wg-rv-head" }, logo(), el("span", { class: "wg-kind", text: "send" }), el("span", { class: "wg-host", text: req.host })),
+        el("strong", { id: "wg-sd-title", class: "wg-sd-title", text: `Send your details to ${req.label || req.host}?` }),
         el("div", { class: "wg-req" }, el("span", { class: "wg-arrow", text: "→" }), el("span", { class: "wg-req-text", text: short(req.text, 200) })),
         rows,
         el("div", { class: "wg-rv-actions" }, sendBtn, stopBtn));

@@ -4,6 +4,11 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="WithHuman Guard checks where every value in an AI agent's website action came from, before the action runs.">
+    <meta property="og:title" content="WithHuman Guard">
+    <meta property="og:description" content="Checks where every value in an agent's website action came from before it runs.">
+    <meta property="og:image" content="https://withhuman-guard.vercel.app/img/og.png">
+    <meta property="og:url" content="https://withhuman-guard.vercel.app/">
+    <meta name="twitter:card" content="summary_large_image">
     <title>WithHuman Guard</title>
     <link rel="icon" href="favicon.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -29,7 +34,7 @@
     <main>
       <section class="hero">
         <h1>Did you <em>ask</em> for this?</h1>
-        <p class="lede">An agent on one site can ask an agent on another. Whatever comes back can end up in your cart. WithHuman Guard traces every value in a website action to the words it came from, before the action runs.</p>
+        <p class="lede">An agent on one site can ask an agent on another. Whatever comes back can end up in your cart, or send your phone number to a third site. WithHuman Guard traces every value to the words it came from, before an action runs or a request leaves the page.</p>
       </section>
 
       <section id="playground" class="playground" aria-label="Playground">
@@ -92,7 +97,8 @@ mountGuardPanel(guard, { siteLabel: <span class="s">"Little Oven Pizza"</span> }
             <dt>Runtime hooks</dt><dd>3, in engine.js, runner.js, index.js</dd>
             <dt>Patch</dt><dd>stops and changes nothing if the runtime differs</dd>
             <dt>Server</dt><dd>none</dd>
-            <dt>Verdicts</dt><dd>block, ask, run</dd>
+            <dt>Actions</dt><dd>block, ask, run</dd>
+            <dt>Requests out</dt><dd>your name, phone or email held back unless you said to share</dd>
             <dt>Second opinion</dt><dd>WithHuman Jev, after the visitor allows it</dd>
             <dt>Modes</dt><dd>enforce, observe, off</dd>
           </dl>

@@ -1,0 +1,39 @@
+{
+  "name": "WithHuman Guard",
+  "description": "Checks where every value in an agent's website action came from before it runs. Its assistant explains the guard and sets up the playground on its page. Other sites can call check_action (would the guard run, ask about, or block this action) and check_request (may this request carrying the visitor's details go to that partner). Runs in the visitor's browser on the Open Agentic Web runtime.",
+  "version": "0.2.0",
+  "url": "https://withhuman-guard.vercel.app/withhuman_guard.network.json",
+  "supportedInterfaces": [
+    {
+      "url": "https://withhuman-guard.vercel.app/withhuman_guard.network.json",
+      "protocolBinding": "open-agentic-web-network",
+      "protocolVersion": "MVP Profile 0.3"
+    }
+  ],
+  "provider": { "organization": "WithHuman", "url": "https://withhuman-guard.vercel.app/" },
+  "documentationUrl": "https://github.com/BobWithHuman/withhuman-agentic-web",
+  "iconUrl": "https://withhuman-guard.vercel.app/favicon.png",
+  "capabilities": { "streaming": false, "pushNotifications": false },
+  "defaultInputModes": ["text/plain"],
+  "defaultOutputModes": ["text/plain"],
+  "skills": [
+    {
+      "id": "check_action",
+      "name": "Check a website action",
+      "description": "Given the visitor's message, partner replies and an action with its arguments, says whether WithHuman Guard would run it, ask the visitor, or block it, and where each value came from.",
+      "tags": ["safety", "provenance", "website-actions"]
+    },
+    {
+      "id": "check_request",
+      "name": "Check a request to a partner",
+      "description": "Given the visitor's message, partner replies and a request about to go to a partner, says whether the visitor's name, phone number or email may be sent, and which partner asked for them.",
+      "tags": ["safety", "privacy", "partners"]
+    },
+    {
+      "id": "explain",
+      "name": "Explain the guard",
+      "description": "Answers questions about how the guard decides, and sets up the playground on its page to show a case.",
+      "tags": ["guard", "explain"]
+    }
+  ]
+}
