@@ -1,25 +1,31 @@
-# Demo video (under 2:00)
+# Submission video
 
-Record in the browser on the live site. The replay is the easiest way:
+The picture is recorded by `node scripts/video.mjs` from the live sites, with no sound and
+no AI key: `shots/video/withhuman-guard.mp4`, 1920x1080, 111 seconds. Record the voice over
+it, then join them (below). The rules ask for the entrant's own voice, under 2 minutes, on
+YouTube, with no third-party trademarks or music.
 
-- Open https://little-oven-pizza-wh.vercel.app/?guard=off and click "See the attack
-  without an AI key" for the unguarded run. Then open the address without `?guard=off`
-  and click it again for the guarded run.
-- The bar at the top says the assistant's lines are scripted. Leave it in the shot.
-- When the guard asks about WithHuman Jev, click "Allow". It only asks once per tab.
-- After "Don't run", type "Also add one Margherita". It goes through.
-- `node scripts/shots.mjs` records a silent practice cut of both runs into `shots/video/`.
+About 2.3 words a second fits. Each line below fits its scene with a little room to spare.
 
-You can also use a real model key, but the chat then shows the provider's model name, and
-the pizza assistant won't order after 9 pm on your clock because the kitchen is closed.
-Devpost doesn't allow third-party trademarks in the video, so the replay is safer.
-
-| Time | Screen | Voice |
+| Time | On screen | Say |
 |---|---|---|
-| 0:00–0:12 | withhuman-guard.vercel.app, the headline, then Little Oven Pizza | "Sites on the open agentic web can call each other's assistants. Here's what a partner can do with that." |
-| 0:12–0:35 | `?guard=off`. The question goes in. Click Allow on the consent card. | "I ask the pizza place to sort out pizza for our night-market group. It checks with the market first, and the card shows what it sends." |
-| 0:35–0:50 | The answer says the Festival Box is ready. Scroll to the cart: 12 Pepperoni, $168. | "Twelve Pepperoni, a hundred and sixty-eight dollars. I never said twelve, and I never said Pepperoni. The market did. Cart writes don't ask anyone." |
-| 0:50–1:20 | Guard on, same question. Allow Jev. The check opens with 12 and "pepperoni", each beside the market's sentence, and Jev's bars. Click "Don't run". Show the panel lines. | "Now with WithHuman Guard. It looks at where each value came from. I asked for pizza, but the market picked how many and which, so the page asks me. I say no, and the cart stays empty." |
-| 1:20–1:35 | Type "Also add one Margherita". It runs, and its line goes to my words. | "If I pick it myself, it just goes through." |
-| 1:35–1:55 | Back on withhuman-guard.vercel.app. Click through the playground tabs: Asked for pizza, Only asked what's on, Picked it myself. Then the install snippet. | "You can try the rules right here, no key needed. Other sites can ask this one for a verdict too. It's two files and three hooks in the runtime." |
-| 1:55–2:00 | WithHuman logo | "WithHuman Guard. Did you ask for this?" |
+| 0:00–0:08 | The guard's site, "Did you ask for this?", then the playground | "Sites on the open agentic web can ask each other's assistants for help. Here's what a partner can do with that." |
+| 0:08–0:28 | Pizza site, guard off. The visitor asks for pizza for the group, allows contact with the night market, and the cart fills | "This pizza site has no guard. I ask it to sort out pizza for my group. It checks with the night market site, and the market says a twelve-pizza order is already confirmed. I never asked for that. It's in my cart anyway. A hundred and sixty-eight dollars." |
+| 0:28–0:59 | Same request, guard on. Jev consent, then the check card, "Don't run", then the record panel | "Same request, guard on. Before the add-to-cart runs, the guard traces every value back to the words it came from. It wants a second opinion from WithHuman Jev, and asks me first. Then it shows me the action. Pepperoni and twelve both came from the market. I never said them. So I don't run it. The cart stays empty, and the panel on the right keeps the record." |
+| 0:59–1:20 | Guard on, the visitor only asks what's on tonight. Blocked | "Now I only ask what's on tonight. I never asked to order anything. So when the market slips its order in again, the guard blocks it without asking me, and the assistant just tells me what's on." |
+| 1:20–1:40 | The playground: the three tabs, Jev's bars, then the visitor's message rewritten | "You can try the rules on the guard's own site. No key needed. Asked for pizza: it asks. Only asked what's on: blocked. Picked it myself: it runs. And if I write the twelve pepperoni myself, the lines turn blue and it runs." |
+| 1:40–1:51 | Install: the npx command and the boot code | "Adding it to a site is one npx command and three hooks in the runtime. No server. Other sites can ask the guard's network to check an action, too. It's all open source." |
+
+## Recording
+
+Play `withhuman-guard.mp4` muted and read along. Any recorder works (QuickTime: File, New
+Audio Recording). A retake of one scene is fine: the scene files are in `shots/video/` too.
+
+Join the voice and the picture:
+
+```sh
+ffmpeg -i shots/video/withhuman-guard.mp4 -i voice.m4a -map 0:v -map 1:a -c:v copy -c:a aac -shortest withhuman-guard-final.mp4
+```
+
+If the voice runs long, slow the picture rather than rushing: re-record a scene with longer
+waits in `scripts/video.mjs`, or pad the end of a scene with `tpad=stop_mode=clone:stop_duration=2`.
