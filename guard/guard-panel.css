@@ -203,3 +203,6 @@ body.wg-panel-open { margin-right: 440px; transition: margin-right .2s ease; }
 .wg-replay-start:hover { border-color: #a6f275; color: #a6f275; }
 .wg-req-text { flex: 1; min-width: 0; }
 .wg-stat.is-ask b { color: var(--wg-flag); }
+.wg-jc { display: grid; grid-template-columns: max-content 1fr; gap: 10px 16px; margin: 0; padding: 14px 16px; border: 1px solid #26262b; border-radius: 10px; background: #111114; }
+.wg-jc dt { color: #8b8b93; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.wg-jc dd { margin: 0; display: flex; flex-direction: column; gap: 4px; color: #ececee; font: 13px/1.5 "Pretendard Variable", Pretendard, -apple-system, system-ui, sans-serif; }

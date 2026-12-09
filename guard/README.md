@@ -75,6 +75,11 @@ it?* One call, about 0.8 s. Jev adds a block when it puts the action on a partne
 bars. When Jev does not answer in time, the rules decide alone. Nothing is sent to Jev
 in a turn with no partner reply.
 
+Jev is a third-party origin, so the guard asks first (spec §3.2, §5): the page names the
+origin, the purpose and what is sent, and the visitor allows it for the session or not.
+Set `guard.onJevConsent` (the panel does); without it, or with a no, Jev is not contacted
+and the rules decide alone.
+
 The sites use `https://jev.withhuman.org`, a keyless endpoint with a daily spending cap,
 and read `?jev=<url>` or `?jev=off`.
 

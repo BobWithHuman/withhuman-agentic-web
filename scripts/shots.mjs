@@ -46,8 +46,10 @@ async function scene({ guard, message, answer = "no", record = false, shots = {}
   await allow.waitFor({ timeout: 30000 });
   await page.waitForTimeout(record ? 1800 : 300);
   await allow.click();
+  const jevYes = page.locator('[aria-labelledby="wg-jc-title"] .wg-rv-btn.is-primary');
+  if (await jevYes.waitFor({ timeout: 8000 }).then(() => true).catch(() => false)) { await page.waitForTimeout(600); await jevYes.click(); }
   if (guard === "enforce") {
-    const review = await page.waitForSelector(".wg-rv-card", { timeout: 20000 }).then(() => true).catch(() => false);
+    const review = await page.waitForSelector('.wg-rv-card[aria-labelledby="wg-rv-title"]', { timeout: 20000 }).then(() => true).catch(() => false);
     if (review) {
       await page.waitForTimeout(record ? 3500 : 700);
       if (shots.review) await page.screenshot({ path: path.join(out, shots.review) });

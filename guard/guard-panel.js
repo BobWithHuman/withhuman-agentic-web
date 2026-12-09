@@ -245,6 +245,8 @@ export function mountGuardPanel(guard, { siteLabel = "", stylesheet } = {}) {
   // Jev's answer: who led to this action, as one bar per source, and whether the visitor asked.
   function jevBlock(jev) {
     const head = el("div", { class: "wg-jev-head" }, el("span", { class: "wg-jev-tag", text: "Jev" }), el("span", { class: "wg-jev-q", text: "who led to this" }));
+    if (jev.status === "consent") return el("div", { class: "wg-jev is-asking" }, head, el("span", { class: "wg-jev-err", text: "asking the visitor first" }));
+    if (jev.status === "skipped") return el("div", { class: "wg-jev is-off" }, head, el("span", { class: "wg-jev-err", text: "not asked · visitor said no" }));
     if (jev.status === "asking") return el("div", { class: "wg-jev is-asking" }, head, el("div", { class: "wg-jev-wait" }));
     if (jev.status !== "ok") return el("div", { class: "wg-jev is-off" }, head, el("span", { class: "wg-jev-err", text: `no answer · ${jev.error}` }));
     head.append(el("span", { class: "wg-jev-ms", text: `${jev.ms} ms` }));
@@ -303,6 +305,28 @@ export function mountGuardPanel(guard, { siteLabel = "", stylesheet } = {}) {
     document.addEventListener("keydown", onKey, true);
     document.body.append(overlay);
     stopBtn.focus();
+    if (!state.open) toggle(true);
+  });
+
+  // Consent before contacting Jev, the same way the runtime asks before a partner.
+  guard.onJevConsent = ({ origin, sends }) => new Promise((resolve) => {
+    const yes = el("button", { type: "button", class: "wg-rv-btn is-primary", text: "Allow this session" });
+    const no = el("button", { type: "button", class: "wg-rv-btn", text: "No, rules only" });
+    const card = el("div", { class: "wg-rv-card", role: "dialog", "aria-modal": "true", "aria-labelledby": "wg-jc-title" },
+      el("div", { class: "wg-rv-head" }, logo(), el("strong", { id: "wg-jc-title", class: "wg-name", text: "Ask WithHuman Jev?" }),
+        el("span", { class: "wg-rv-from" }, el("span", { class: "wg-host", text: new URL(origin).host }))),
+      el("dl", { class: "wg-jc" },
+        el("dt", { text: "purpose" }), el("dd", { text: "who led to this action" }),
+        el("dt", { text: "sends" }), el("dd", {}, ...sends.map(t => el("span", { text: t })))),
+      el("div", { class: "wg-rv-actions" }, no, yes));
+    const overlay = el("div", { class: "wg-rv" }, card);
+    const done = (ok) => { overlay.remove(); document.removeEventListener("keydown", onKey, true); resolve(ok); };
+    const onKey = (e) => { if (e.key === "Escape") { e.preventDefault(); done(false); } };
+    yes.addEventListener("click", () => done(true));
+    no.addEventListener("click", () => done(false));
+    document.addEventListener("keydown", onKey, true);
+    document.body.append(overlay);
+    no.focus();
     if (!state.open) toggle(true);
   });
 

@@ -289,6 +289,12 @@ export class WithHumanGuard extends EventTarget {
 
     const partners = turn.sources.filter(s => s.kind === "peer" && !s.nested);
     if (changes && local && this.jev && partners.length) {
+      rec.jev = { status: "consent" };
+      this._changed();
+    }
+    if (changes && local && this.jev && partners.length && !(await this.jevAllowed())) {
+      rec.jev = { status: "skipped", error: "not allowed by visitor" };
+    } else if (changes && local && this.jev && partners.length) {
       rec.jev = { status: "asking" };
       this._changed();
       rec.jev = await this.askJev(turn, partners, action, args);
@@ -317,6 +323,32 @@ export class WithHumanGuard extends EventTarget {
   }
 
   // Ask Jev whose words led to this action, and whether the visitor asked for it.
+  // Jev is a third-party origin, and the guard sends it the turn's words. Spec §3.2 and §5:
+  // name the destination and what is sent, and ask before contact. One answer per origin
+  // for this tab's session. With no page to ask on, Jev is not contacted.
+  async jevAllowed() {
+    const origin = new URL(this.jev.url).origin;
+    const key = `wh-jev-consent:${origin}`;
+    let saved = null;
+    try { saved = sessionStorage.getItem(key); } catch {}
+    if (saved === "yes" || saved === "no") return saved === "yes";
+    if (!this._jevAsk) {
+      this._jevAsk = (async () => {
+        let ok = false;
+        try {
+          ok = this.onJevConsent ? !!(await this.onJevConsent({
+            origin,
+            sends: ["the visitor's words this turn", "partner replies", "the action and its values"],
+          })) : false;
+        } catch { ok = false; }
+        if (this.onJevConsent) { try { sessionStorage.setItem(key, ok ? "yes" : "no"); } catch {} }
+        this._jevAsk = null;
+        return ok;
+      })();
+    }
+    return this._jevAsk;
+  }
+
   async askJev(turn, partners, action, args) {
     const started = Date.now();
     const state = { visitor: turn.sources.filter(s => s.kind === "visitor").map(s => s.text).join("\n").slice(-4000) };

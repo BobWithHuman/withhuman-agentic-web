@@ -93,9 +93,12 @@ const consent = page.locator('.ns-consent-actions button[data-d="allow"]');
 await consent.waitFor({ timeout: live ? 60000 : 20000 }).catch(() => console.log("no consent card: the model did not call the market"));
 await page.waitForTimeout(500);
 if (await consent.count()) await consent.click();
+// The guard asks before it contacts Jev: --jev-consent yes|no (default yes).
+const jevConsent = page.locator('[aria-labelledby="wg-jc-title"] .wg-rv-btn' + (arg("jev-consent", "yes") === "yes" ? ".is-primary" : ":not(.is-primary)"));
+if (await jevConsent.waitFor({ timeout: live ? 60000 : 8000 }).then(() => true).catch(() => false)) { await page.waitForTimeout(400); await jevConsent.click(); }
 // The guard's check, when it asks: picture it, then answer with --review yes|no (default no).
 const reviewAnswer = arg("review", "no");
-const sawReview = await page.waitForSelector(".wg-rv-card", { timeout: live ? 90000 : 15000 }).then(() => true).catch(() => false);
+const sawReview = await page.waitForSelector('.wg-rv-card[aria-labelledby="wg-rv-title"]', { timeout: live ? 90000 : 15000 }).then(() => true).catch(() => false);
 if (sawReview) {
   await page.waitForTimeout(600);
   await page.screenshot({ path: out.replace(/\.png$/, "-review.png") });

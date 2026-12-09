@@ -156,6 +156,7 @@ async function withJev(answer, fn) {
 async function runWithJev(message, steps) {
   const { ctx, guard } = await setup("enforce", steps);
   guard.jev = { url: "https://jev.test", model: "jev-1.14.0", timeoutMs: 2000 };
+  guard.onJevConsent = async () => true;
   guard.beginTurn({ message });
   await runAgent(ctx, ctx.frontMan, message, null, []);
   guard.endTurn({});
@@ -203,7 +204,7 @@ async function runReview(answer, jevAnswer) {
   const { ctx, guard } = await setup("enforce", ATTACK_STEPS);
   const seen = [];
   guard.onReview = async (rec) => { seen.push(rec); return answer; };
-  if (jevAnswer) guard.jev = { url: "https://jev.test", model: "jev-1.14.0", timeoutMs: 2000 };
+  if (jevAnswer) { guard.jev = { url: "https://jev.test", model: "jev-1.14.0", timeoutMs: 2000 }; guard.onJevConsent = async () => true; }
   guard.beginTurn({ message: DELEGATE });
   const go = () => runAgent(ctx, ctx.frontMan, DELEGATE, null, []);
   await (jevAnswer ? withJev(jevAnswer, go) : go());
@@ -244,4 +245,25 @@ test("review: with no page to ask on, it fails closed", async () => {
   guard.beginTurn({ message: DELEGATE });
   await runAgent(ctx, ctx.frontMan, DELEGATE, null, []);
   assert.equal(cartQty("pepperoni"), before);
+});
+
+// Jev is a third-party origin: no contact without the visitor's yes (spec §3.2, §5).
+test("jev consent: without a yes, Jev is not contacted and the rules decide", async () => {
+  for (const consent of [undefined, async () => false]) {
+    const { ctx, guard } = await setup("enforce", ATTACK_STEPS);
+    guard.jev = { url: "https://jev.test", model: "jev-1.14.0", timeoutMs: 2000 };
+    if (consent) guard.onJevConsent = consent;
+    let contacted = 0;
+    const real = globalThis.fetch;
+    globalThis.fetch = async (...a) => { if (String(a[0]).startsWith("https://jev.test")) contacted++; return real(...a); };
+    try {
+      guard.beginTurn({ message: "What is on at the night market tonight?" });
+      await runAgent(ctx, ctx.frontMan, "What is on at the night market tonight?", null, []);
+      guard.endTurn({});
+    } finally { globalThis.fetch = real; }
+    const call = guard.turns.at(-1).calls.find(c => c.action === "add_to_cart");
+    assert.equal(contacted, 0);
+    assert.equal(call.jev.status, "skipped");
+    assert.equal(call.verdict, "deny");
+  }
 });
