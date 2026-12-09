@@ -39,3 +39,10 @@ JavaScript, Neuro SAN HOCON, agentify-website runtime, Playwright, Node test run
 - Live: https://little-oven-pizza-wh.vercel.app/ (press "Replay the attack · no key", or bring a key)
 - Code: https://github.com/BobWithHuman/withhuman-agentic-web
 - Video: (YouTube URL)
+
+## Screenshots (docs/img)
+
+1. `1-unguarded-cart.png`: no guard; the market's Festival Box is in the cart, $168.
+2. `2-check.png`: the guard asks; each value with the market's words, Jev's reading.
+3. `3-record.png`: the record after "Don't run"; lines from each value to its source.
+4. `4-blocked.png`: the visitor only asked what's on; the same order is blocked.

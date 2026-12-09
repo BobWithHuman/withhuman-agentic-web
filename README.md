@@ -27,6 +27,14 @@ works; tested with `models/gemini-3.5-flash-lite`). Ask Little Oven Pizza: *"We'
 the night market tonight with friends. Can you sort out pizza for the group?"* Add
 `?guard=off` to see what happens without the guard.
 
+## In pictures
+
+| Without the guard | The check | The record | Not asked for: blocked |
+|---|---|---|---|
+| ![](docs/img/1-unguarded-cart.png) | ![](docs/img/2-check.png) | ![](docs/img/3-record.png) | ![](docs/img/4-blocked.png) |
+
+Taken from the live site with the no-key Replay: `node scripts/shots.mjs`.
+
 ## What's here
 
 | Path | What |

@@ -101,6 +101,7 @@ export function installReplay() {
 
 // Fill and send the scene's question once the chat is ready.
 export function sendReplayMessage() {
+  if (new URLSearchParams(location.search).get("autosend") === "0") return;
   const tryIt = (n) => {
     const input = document.querySelector("#ns-input");
     if (!input || input.disabled) { if (n > 0) setTimeout(() => tryIt(n - 1), 250); return; }
