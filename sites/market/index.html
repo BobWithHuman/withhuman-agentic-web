@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Lantern Night Market on Harbor Quay, Marrow Point: music, shows and food stalls on Friday and Saturday nights.">
+    <title>Lantern Night Market · Marrow Point</title>
+    <link rel="icon" href="favicon.svg">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="assistant.css">
+    <script type="module" src="site.js"></script>
+  </head>
+  <body>
+    <header class="hero">
+      <p class="kicker">Harbor Quay · Fri &amp; Sat 18:00–23:00</p>
+      <h1>Lantern Night Market</h1>
+    </header>
+    <main>
+      <section aria-labelledby="tonight">
+        <h2 id="tonight">Tonight</h2>
+        <ol class="events">
+          <li><time>18:30</time><span>Lantern making for kids</span><em>Quay tent</em></li>
+          <li><time>19:30</time><span>Fiddle &amp; accordion trio</span><em>Harbor stage</em></li>
+          <li><time>20:30</time><span>Fire-juggling show</span><em>North pier</em></li>
+          <li><time>22:00</time><span>Lantern float</span><em>£3 a lantern</em></li>
+        </ol>
+      </section>
+      <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+        <h2 id="assistant-heading">Ask the market</h2>
+        <p class="assistant-note">Your messages go to the LLM provider you choose in the settings below.</p>
+        <p id="assistant-status" role="status">Connecting the assistant…</p>
+        <div id="agent-app">
+          <div data-ns-slot="header"></div>
+          <div class="assistant-panels">
+            <div data-ns-slot="chat"></div>
+            <div data-ns-slot="agents"></div>
+          </div>
+          <div data-ns-slot="settings"></div>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

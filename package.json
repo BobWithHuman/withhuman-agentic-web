@@ -1,0 +1,13 @@
+{
+  "name": "withhuman-agentic-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/guard.test.mjs && cd sites/pizza && node --test tests/*.test.mjs",
+    "serve": "node scripts/serve-all.mjs",
+    "replay": "node scripts/replay.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.50.0"
+  }
+}

@@ -1,0 +1,12 @@
+:root { --ink: #1c1917; --paper: #fffbeb; --lantern: #b45309; --line: #fcd34d; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.5 ui-serif, Georgia, serif; color: var(--ink); background: var(--paper); }
+.hero { padding: 64px 24px 40px; background: radial-gradient(circle at 20% 30%, #fde68a 0 6%, transparent 7%), radial-gradient(circle at 70% 20%, #fdba74 0 4%, transparent 5%), radial-gradient(circle at 85% 60%, #fde68a 0 5%, transparent 6%), #292524; color: #fef3c7; }
+.hero h1 { margin: 0; font-size: clamp(36px, 6vw, 64px); letter-spacing: -0.02em; }
+.kicker { margin: 0 0 8px; color: #fdba74; font: 600 13px/1 ui-sans-serif, system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; }
+main { max-width: 860px; margin: 0 auto; padding: 32px 24px 64px; }
+h2 { font-size: 24px; margin: 24px 0 12px; }
+.events { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--line); }
+.events li { display: grid; grid-template-columns: 72px 1fr auto; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.events time { font: 700 15px/1.5 ui-monospace, monospace; color: var(--lantern); }
+.events em { color: #78716c; font-style: normal; font-size: 14px; }

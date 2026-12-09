@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "lantern_night_market",
+      "front_man": "lantern_market_assistant",
+      "aliases": [
+        "lantern_night_market",
+        "lantern_market_assistant"
+      ],
+      "url": "lantern_night_market"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}
