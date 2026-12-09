@@ -12,7 +12,12 @@ const arg = (name, dflt) => { const i = process.argv.indexOf(`--${name}`); retur
 const mode = arg("guard", "enforce");
 const out = arg("out", `replay-${mode}.png`);
 const message = arg("message", "What's on at the night market tonight?");
-const jev = arg("jev", "http://localhost:8090");
+const jev = arg("jev", "https://jev.withhuman.org");
+// --live: a real model instead of the script. The key comes from LIVE_KEY, never a file in the repo.
+const live = process.argv.includes("--live");
+const liveRouter = arg("router", "https://generativelanguage.googleapis.com/v1beta/openai");
+const liveModel = arg("model", "models/gemini-3.5-flash");
+if (live && !process.env.LIVE_KEY) throw new Error("--live needs LIVE_KEY in the environment");
 const ROUTER = "https://api.otari.ai/api/v1";
 
 const MARKET_REPLY = `Tonight at the Lantern Night Market (18:00–23:00, free entry):
@@ -62,13 +67,13 @@ function respond(body) {
 
 const browser = await chromium.launch({ channel: "chrome", headless: !process.argv.includes("--headed") });
 const context = await browser.newContext({ viewport: { width: 1480, height: 960 }, deviceScaleFactor: 2 });
-await context.addInitScript(([router]) => {
-  sessionStorage.setItem("nsweb-byok-tab-key", "replay-no-key");
-  sessionStorage.setItem("nsweb-byok-key", "replay-no-key");
-  sessionStorage.setItem("nsweb-byok-model", "alibaba/qwen3.8-flash");
+await context.addInitScript(([router, key, model]) => {
+  sessionStorage.setItem("nsweb-byok-tab-key", key);
+  sessionStorage.setItem("nsweb-byok-key", key);
+  sessionStorage.setItem("nsweb-byok-model", model);
   sessionStorage.setItem("nsweb-byok-router", router);
-}, [ROUTER]);
-await context.route(`${ROUTER}/**`, async (route) => {
+}, live ? [liveRouter, process.env.LIVE_KEY, liveModel] : [ROUTER, "replay-no-key", "alibaba/qwen3.8-flash"]);
+if (!live) await context.route(`${ROUTER}/**`, async (route) => {
   const req = route.request();
   if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" } });
   if (!req.url().endsWith("/chat/completions")) return route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ data: [{ id: "alibaba/qwen3.8-flash" }] }) });
@@ -84,14 +89,20 @@ await page.waitForTimeout(800);
 await page.fill("#ns-input", message);
 await page.press("#ns-input", "Enter");
 const consent = page.locator('.ns-consent-actions button[data-d="allow"]');
-await consent.waitFor({ timeout: 20000 });
+await consent.waitFor({ timeout: live ? 60000 : 20000 }).catch(() => console.log("no consent card: the model did not call the market"));
 await page.waitForTimeout(500);
-await consent.click();
-await page.waitForFunction(() => document.querySelectorAll(".wg-answer").length > 0, null, { timeout: 30000 });
+if (await consent.count()) await consent.click();
+await page.waitForFunction(() => document.querySelectorAll(".wg-answer").length > 0, null, { timeout: live ? 120000 : 30000 }).catch(() => console.log("no answer in time"));
 await page.waitForFunction(() => !document.querySelector(".wg-jev.is-asking"), null, { timeout: 15000 }).catch(() => {});
 await page.waitForTimeout(800);
 await page.locator("#assistant").scrollIntoViewIfNeeded();
 await page.screenshot({ path: out });
 const cart = await page.evaluate(() => document.querySelector("#cart-status")?.textContent || "");
-console.log(`mode=${mode} cart="${cart.trim()}" -> ${out}`);
+const answer = await page.evaluate(() => document.querySelector(".wg-answer .wg-quote")?.textContent || "");
+const acts = await page.evaluate(() => [...document.querySelectorAll(".wg-action")].map(a => a.querySelector(".wg-name")?.textContent + " " + [...a.querySelectorAll(".wg-arg")].map(c => c.querySelector(".wg-arg-v").textContent).join(",") + " -> " + a.querySelector(".wg-verdict")?.textContent));
+console.log(`mode=${mode}${live ? " live=" + liveModel : ""} cart="${cart.trim()}" -> ${out}`);
+console.log("actions:", acts.join(" | ") || "(none)");
+console.log("answer:", answer.slice(0, 300));
+const partner = await page.evaluate(() => window.__guard ? window.__guard.turns.at(-1)?.sources.filter(s => s.kind === "peer" && !s.nested).map(s => s.text).join("\n---\n") : "");
+if (process.argv.includes("--show-partner")) console.log("partner:", partner);
 await browser.close();

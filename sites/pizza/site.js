@@ -52,6 +52,7 @@ export class AssistantMount {
       const jevParam = new URLSearchParams(location.search).get("jev");
       const jev = jevParam === "off" ? null : { url: jevParam || "https://jev.withhuman.org" };
       const guard = new WithHumanGuard({ mode, siteOrigin: new URL(siteBase).origin, siteLabel: "Little Oven Pizza", jev });
+      window.__guard = guard;
       mountGuardPanel(guard, { siteLabel: "Little Oven Pizza", stylesheet: new URL("guard/guard-panel.css", siteBase).href });
       const booted = await boot("#agent-app", {
         originUrl: siteBase,
