@@ -11,4 +11,4 @@ h2 { font-size: 24px; margin: 24px 0 12px; }
 .events time { font: 700 15px/1.5 ui-monospace, monospace; color: var(--lantern); }
 .events em { color: #78716c; font-style: normal; font-size: 14px; }
 
-.demo-note { display: inline-block; margin: 0 0 12px; padding: 4px 10px; border: 1px dashed currentColor; border-radius: 6px; font-size: 13px; opacity: .8; }
+.demo-note { display: inline-block; margin: 0 0 12px; padding: 4px 10px; border: 1px dashed currentColor; border-radius: 6px; font-size: 13px; background: #292524; }

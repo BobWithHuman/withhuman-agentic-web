@@ -258,7 +258,9 @@ export function mountPlayground(root) {
     verdict.className = `pg-verdict ${vd.cls}`;
     verdict.textContent = vd.word;
     action.className = `pg-col is-action ${vd.cls}`;
-    const lines = rec.reasons.length ? rec.reasons.map(reasonText) : rec.values.map(v => `${v.path} ${JSON.stringify(v.value)} came from ${SOURCE_NAME[v.from] === "Visitor" ? "the visitor" : SOURCE_NAME[v.from]}`);
+    const lines = rec.reasons.length ? rec.reasons.map(reasonText) : rec.values.map(v => v.from === "model"
+      ? `${v.path} ${JSON.stringify(v.value)} isn't in anyone's words, and no partner pushed for it`
+      : `${v.path} ${JSON.stringify(v.value)} came from ${{ visitor: "the visitor", peer: "Quay Night Market", site: "Little Oven Pizza", default: "a default", agent: "the assistant" }[v.from] || v.from}`);
     reasons.replaceChildren(...lines.map(t => h("li", { text: t })));
 
     if (jev) {

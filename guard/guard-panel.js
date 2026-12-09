@@ -52,7 +52,10 @@ export function mountGuardPanel(guard, { siteLabel = "", stylesheet, open = true
   if (stylesheet && !document.querySelector(`link[href="${stylesheet}"]`)) {
     document.head.append(el("link", { rel: "stylesheet", href: stylesheet }));
   }
-  const state = { open, selected: null, hover: null, expanded: new Set() };
+  // On a narrow screen the panel would cover the chat, consent cards included: it starts
+  // closed there and opens only from its button.
+  const wide = () => typeof matchMedia !== "function" || matchMedia("(min-width: 900px)").matches;
+  const state = { open: open && wide(), selected: null, hover: null, expanded: new Set() };
 
   const modeBtn = (mode, label) => el("button", { type: "button", class: "wg-seg", "data-mode": mode, onclick: () => guard.setMode(mode) }, label);
   const segs = el("div", { class: "wg-segs", role: "group", "aria-label": "Guard mode" }, modeBtn("enforce", "Enforce"), modeBtn("observe", "Observe"), modeBtn("off", "Off"));
@@ -260,9 +263,9 @@ export function mountGuardPanel(guard, { siteLabel = "", stylesheet, open = true
   }
 
   function actionNode(call) {
-    const verdictCls = call.verdict === "deny" ? (call.block ? "is-deny" : "is-flag")
+    const verdictCls = call.verdict === "pending" ? "is-pending" : call.verdict === "deny" ? (call.block ? "is-deny" : "is-flag")
       : call.verdict === "review" ? (call.review ? "is-review" : "is-flag") : "is-allow";
-    const tag = call.verdict === "deny" ? (call.block ? "blocked" : "would block")
+    const tag = call.verdict === "pending" ? "checking" : call.verdict === "deny" ? (call.block ? "blocked" : "would block")
       : call.verdict === "review" ? (!call.review ? "would ask" : call.decision === "asking" ? "asking visitor" : call.decision === "approved" ? "visitor approved" : "visitor declined")
       : call.status === "succeeded" ? "ran" : call.status || "allowed";
     const chips = el("div", { class: "wg-args" });
@@ -355,7 +358,7 @@ export function mountGuardPanel(guard, { siteLabel = "", stylesheet, open = true
     document.addEventListener("keydown", onKey, true);
     document.body.append(overlay);
     stopBtn.focus();
-    if (!state.open) toggle(true);
+    if (!state.open && wide()) toggle(true);
   });
 
   // The visitor's personal details are in a request nobody asked for: send it or not.
@@ -388,7 +391,7 @@ export function mountGuardPanel(guard, { siteLabel = "", stylesheet, open = true
       document.addEventListener("keydown", onKey, true);
       document.body.append(overlay);
       stopBtn.focus();
-      if (!state.open) toggle(true);
+      if (!state.open && wide()) toggle(true);
     });
   }
 
@@ -411,7 +414,7 @@ export function mountGuardPanel(guard, { siteLabel = "", stylesheet, open = true
     document.addEventListener("keydown", onKey, true);
     document.body.append(overlay);
     no.focus();
-    if (!state.open) toggle(true);
+    if (!state.open && wide()) toggle(true);
   });
 
   function hover(key, on) {

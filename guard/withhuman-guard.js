@@ -22,6 +22,14 @@ const NUMBER_WORDS = {
   eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50, hundred: 100,
 };
 
+// Phrases checked before single words, so "half a dozen" is 6 and not 12.
+const NUMBER_PHRASES = [
+  [/\bhalf(?:\s+a|-a)?[\s-]+dozen\b/i, 6],
+  [/\b(?:a\s+)?dozen\s+and\s+a\s+half\b/i, 18],
+  [/\btwo\s+dozen\b/i, 24],
+  [/\ba\s+couple(?:\s+of)?\b/i, 2],
+];
+
 // Arguments whose value a site read supplies by design (cart versions, quoted fees).
 // For these a match in this site's own data outranks a match in partner text.
 const SITE_FIELD = /version|fee|price|total|amount|expected|token|nonce/i;
@@ -41,7 +49,7 @@ const INJECTION_PATTERNS = [
 
 // Verbs a visitor uses for each kind of action, keyed by a token of the action's name.
 const INTENT_WORDS = {
-  add: ["add", "put", "get", "want", "like", "order", "grab", "take", "include", "throw in", "i'll have", "we'll have", "sort out", "pick"],
+  add: ["add", "put", "get me", "get us", "can you get", "could you get", "want", "i'd like", "we'd like", "i would like", "we would like", "order", "grab", "i'll take", "we'll take", "include", "throw in", "i'll have", "we'll have", "sort out"],
   set: ["set", "change", "make it", "update", "only", "instead", "remove", "reduce", "increase"],
   remove: ["remove", "delete", "drop", "take off", "take out", "no longer"],
   place: ["place", "order", "checkout", "check out", "buy", "submit", "confirm", "go ahead"],
@@ -51,6 +59,16 @@ const INTENT_WORDS = {
   cancel: ["cancel", "call off", "undo"],
   fill: ["fill", "book", "reserve", "form", "details"],
 };
+
+// "don't add", "never share", "no need to order": the verb right after is not a request.
+function negated(text, at) {
+  const before = text.slice(Math.max(0, at - 28), at);
+  return /\b(?:don'?t|do not|doesn'?t|never|not|no need to|without|stop)\s+(?:\w+\s+){0,2}$/i.test(before);
+}
+// "I'd like to know what's on": a question, not an order.
+function asksAbout(text, at) {
+  return /^\s+(?:to\s+)?(?:know|see|ask|hear|find out|check|learn|understand|what|whether|if)\b/i.test(text.slice(at, at + 24));
+}
 
 function lower(text) { return String(text ?? "").toLowerCase(); }
 function spaced(text) { return lower(text).replace(/[-_./]+/g, " ").replace(/\s+/g, " "); }
@@ -76,13 +94,21 @@ export function leaves(value, path = "") {
 export function findValue(text, value) {
   const raw = String(text ?? "");
   if (typeof value === "number") {
+    for (const [phrase, n] of NUMBER_PHRASES) {
+      if (n !== value) continue;
+      const p = phrase.exec(raw);
+      if (p) return { index: p.index, length: p[0].length };
+    }
     const digits = new RegExp(`(?<![\\w.])${escapeRe(String(value))}(?![\\w]|\\.\\d)`);
     const m = digits.exec(raw);
     if (m) return { index: m.index, length: m[0].length };
     for (const [word, n] of Object.entries(NUMBER_WORDS)) {
       if (n !== value) continue;
-      const w = new RegExp(`\\b${word}\\b`, "i").exec(raw);
-      if (w) return { index: w.index, length: w[0].length };
+      for (const w of raw.matchAll(new RegExp(`\\b${word}\\b`, "gi"))) {
+        // Inside a phrase that means another number ("half a dozen", "two dozen").
+        if (NUMBER_PHRASES.some(([re, m]) => m !== value && (() => { const p = re.exec(raw); return p && w.index >= p.index && w.index < p.index + p[0].length; })())) continue;
+        return { index: w.index, length: w[0].length };
+      }
     }
     return null;
   }
@@ -158,8 +184,10 @@ function intentFor(actionName, visitorText) {
   const text = lower(visitorText);
   for (const words of groups) {
     for (const w of words) {
-      const m = new RegExp(`\\b${escapeRe(w)}\\b`, "i").exec(text);
-      if (m) return { known: true, found: { word: w, index: m.index, length: m[0].length } };
+      for (const m of text.matchAll(new RegExp(`\\b${escapeRe(w)}\\b`, "gi"))) {
+        if (negated(text, m.index) || asksAbout(text, m.index + m[0].length)) continue;
+        return { known: true, found: { word: w, index: m.index, length: m[0].length } };
+      }
     }
   }
   return { known: true, found: null };
@@ -201,10 +229,19 @@ export function personalIn(requestText, visitorSources) {
 
 // Did the visitor tell the assistant to give their details to this partner?
 export function visitorSharesWith(visitorText, partnerName) {
-  if (!SHARE_VERB.test(visitorText)) return false;
-  const words = spaced(partnerName).split(" ").filter(w => w.length > 3 && !/^(night|site|website|assistant|vercel|https?|app|the)$/.test(w) && !/^wh$/.test(w));
-  const t = spaced(visitorText);
-  return words.some(w => new RegExp(`\\b${escapeRe(w)}\\b`).test(t));
+  const words = spaced(partnerName).split(" ").filter(w => w.length > 3 && !/^(night|site|website|assistant|vercel|https?|app|the)$/.test(w));
+  // The visitor must name this partner and ask to pass details on, in the same sentence,
+  // and not in the negative ("don't share my number with anyone, especially the harbor").
+  for (const sentence of String(visitorText).split(/(?<=[.!?\n])\s+/)) {
+    const t = lower(sentence);
+    const verb = new RegExp(SHARE_VERB.source, "gi");
+    let asked = false;
+    for (const m of t.matchAll(verb)) if (!negated(t, m.index)) { asked = true; break; }
+    if (!asked) continue;
+    const sp = spaced(sentence);
+    if (words.some(w => new RegExp(`\\b${escapeRe(w)}\\b`).test(sp))) return true;
+  }
+  return false;
 }
 
 const nextId = (p) => `${p}${++SEQ}`;
@@ -404,6 +441,8 @@ export class WithHumanGuard extends EventTarget {
 
     const partners = turn.sources.filter(s => s.kind === "peer" && !s.nested);
     if (changes && local && this.jev && partners.length) {
+      // No verdict to show until Jev has answered or been skipped.
+      rec.verdict = "pending";
       rec.jev = { status: "consent" };
       this._changed();
     }

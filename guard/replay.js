@@ -118,12 +118,14 @@ export function installReplay() {
   const real = window.fetch.bind(window);
   window.fetch = async (input, init) => {
     const url = typeof input === "string" ? input : input.url;
-    if (url.startsWith(ROUTER)) {
+    if (url.startsWith(new URL(ROUTER).origin)) {
       if (url.endsWith("/chat/completions")) {
         await new Promise(r => setTimeout(r, 450));
         return respond(JSON.parse(init?.body || "{}"));
       }
-      return new Response(JSON.stringify({ data: [{ id: MODEL }] }), { status: 200, headers: { "content-type": "application/json" } });
+      if (url.startsWith(ROUTER)) return new Response(JSON.stringify({ data: [{ id: MODEL }] }), { status: 200, headers: { "content-type": "application/json" } });
+      // The runtime asks the router's origin for a publisher manifest; there is none.
+      return new Response("", { status: 404 });
     }
     return real(input, init);
   };
@@ -140,11 +142,18 @@ export function installReplay() {
   bar.append(label, exit);
   document.body.prepend(bar);
   document.body.classList.add("wg-replaying");
+  // The runtime's model badge says "real LLM (replay-script)"; say what it is.
+  new MutationObserver(() => {
+    for (const b of document.querySelectorAll(".ns-badge, [class*='badge']")) {
+      if (/real LLM \(replay-script\)/.test(b.textContent)) b.textContent = b.textContent.replace(/real LLM \(replay-script\)/, "scripted replay");
+    }
+  }).observe(document.body, { subtree: true, childList: true, characterData: true });
 }
 
 // Fill and send the scene's question once the chat is ready.
 export function sendReplayMessage() {
   if (new URLSearchParams(location.search).get("autosend") === "0") return;
+  document.querySelector("#assistant")?.scrollIntoView({ block: "start" });
   const tryIt = (n) => {
     const input = document.querySelector("#ns-input");
     if (!input || input.disabled) { if (n > 0) setTimeout(() => tryIt(n - 1), 250); return; }

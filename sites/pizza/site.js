@@ -80,6 +80,10 @@ export class AssistantMount {
         replay.sendReplayMessage();
       } else {
         status.after(replay.replayButton());
+        // Also at the top of the page, where a first-time visitor starts.
+        const top = replay.replayButton();
+        top.classList.add("wg-replay-top");
+        document.querySelector("#demo-note")?.after(top);
       }
       return booted.engine;
     } catch (error) {
