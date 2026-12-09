@@ -53,7 +53,10 @@ export class AssistantMount {
       const { WithHumanGuard } = await import("./guard/withhuman-guard.js");
       const { mountGuardPanel } = await import("./guard/guard-panel.js");
       const mode = new URLSearchParams(location.search).get("guard") || "enforce";
-      const guard = new WithHumanGuard({ mode, siteOrigin: new URL(siteBase).origin, siteLabel: "Tidewhistle Guesthouse" });
+      // WithHuman Jev as a second opinion; ?jev=<url> to point elsewhere, ?jev=off to skip.
+      const jevParam = new URLSearchParams(location.search).get("jev");
+      const jev = jevParam === "off" ? null : { url: jevParam || "https://jev.withhuman.org" };
+      const guard = new WithHumanGuard({ mode, siteOrigin: new URL(siteBase).origin, siteLabel: "Tidewhistle Guesthouse", jev });
       mountGuardPanel(guard, { siteLabel: "Tidewhistle Guesthouse", stylesheet: new URL("guard/guard-panel.css", siteBase).href });
       const booted = await boot("#agent-app", {
         originUrl: siteBase,

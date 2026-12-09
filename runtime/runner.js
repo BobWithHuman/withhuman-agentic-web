@@ -407,7 +407,7 @@ async function dispatchToolCallInner(ctx, entry, args, parentSpan, chain) {
     }
     const plan = ctx.actions.prepare({ kind: "action", action: entry.ref, arguments: args });
     // Guard hook: trace each argument to its source before anything runs.
-    const judged = ctx.guard?.judge({ action: registered.name, effect: registered.effect, args, origin: ctx.baseOrigin, isTop: ctx.isTop, ref: entry.ref });
+    const judged = await ctx.guard?.judge({ action: registered.name, effect: registered.effect, args, origin: ctx.baseOrigin, isTop: ctx.isTop, ref: entry.ref });
     if (judged?.block) {
       const blocked = ctx.guard.constructor.blockedReceipt(judged);
       ctx.guard.settle(judged, blocked);

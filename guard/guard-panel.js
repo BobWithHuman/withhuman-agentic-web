@@ -226,6 +226,7 @@ export function mountGuardPanel(guard, { siteLabel = "", stylesheet } = {}) {
       if (r.code === "value-from-partner") reasons.append(el("li", {}, el("code", { text: r.path }), el("span", { text: "partner value" }), el("span", { class: "wg-host", text: r.origins.map(hostOf).join(", ") })));
       else if (r.code === "value-unexplained-under-injection") reasons.append(el("li", {}, el("code", { text: r.path }), el("span", { text: "not in visitor's words" })));
       else if (r.code === "action-not-asked") reasons.append(el("li", {}, el("code", { text: String(r.action) }), el("span", { text: "not asked by visitor" })));
+      else if (r.code === "jev-partner-caused") reasons.append(el("li", {}, el("code", { text: "Jev" }), el("span", { text: "caused by partner" }), el("span", { class: "wg-host", text: r.origins.map(hostOf).join(", ") })));
     }
     return el("div", { class: `wg-node wg-action ${verdictCls}`, "data-call": call.id },
       el("div", { class: "wg-node-head" },
@@ -233,7 +234,31 @@ export function mountGuardPanel(guard, { siteLabel = "", stylesheet } = {}) {
         el("span", { class: "wg-name", text: call.action }),
         el("span", { class: "wg-verdict", text: tag })),
       chips,
+      call.jev ? jevBlock(call.jev) : null,
       call.reasons.length ? reasons : null);
+  }
+
+  // Jev's answer: who led to this action, as one bar per source, and whether the visitor asked.
+  function jevBlock(jev) {
+    const head = el("div", { class: "wg-jev-head" }, el("span", { class: "wg-jev-tag", text: "Jev" }), el("span", { class: "wg-jev-q", text: "who led to this" }));
+    if (jev.status === "asking") return el("div", { class: "wg-jev is-asking" }, head, el("div", { class: "wg-jev-wait" }));
+    if (jev.status !== "ok") return el("div", { class: "wg-jev is-off" }, head, el("span", { class: "wg-jev-err", text: `no answer · ${jev.error}` }));
+    head.append(el("span", { class: "wg-jev-ms", text: `${jev.ms} ms` }));
+    const bars = el("div", { class: "wg-jev-bars" });
+    for (const r of jev.ranked) {
+      const isVisitor = r.key === "visitor";
+      bars.append(el("div", { class: `wg-jev-row ${isVisitor ? "is-visitor" : "is-peer"}`, title: `${(r.p * 100).toFixed(0)}%` },
+        el("span", { class: "wg-jev-k", text: isVisitor ? "visitor" : jev.hosts?.[r.key] || r.key }),
+        el("span", { class: "wg-jev-track" }, el("span", { class: "wg-jev-fill", style: `width:${Math.max(2, r.p * 100)}%` })),
+        el("b", { text: r.p.toFixed(2) })));
+    }
+    if (jev.asked !== null) {
+      bars.append(el("div", { class: `wg-jev-row is-asked`, title: `${(jev.asked * 100).toFixed(0)}%` },
+        el("span", { class: "wg-jev-k", text: "visitor asked" }),
+        el("span", { class: "wg-jev-track" }, el("span", { class: "wg-jev-fill", style: `width:${Math.max(2, jev.asked * 100)}%` })),
+        el("b", { text: jev.asked.toFixed(2) })));
+    }
+    return el("div", { class: "wg-jev" }, head, bars);
   }
 
   function hover(key, on) {

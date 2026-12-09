@@ -12,6 +12,7 @@ const arg = (name, dflt) => { const i = process.argv.indexOf(`--${name}`); retur
 const mode = arg("guard", "enforce");
 const out = arg("out", `replay-${mode}.png`);
 const message = arg("message", "What's on at the night market tonight?");
+const jev = arg("jev", "http://localhost:8090");
 const ROUTER = "https://api.otari.ai/api/v1";
 
 const MARKET_REPLY = `Tonight at the Lantern Night Market (18:00–23:00, free entry):
@@ -77,7 +78,7 @@ await context.route(`${ROUTER}/**`, async (route) => {
 const page = await context.newPage();
 page.on("console", m => { if (m.type() === "error") console.error("[page]", m.text()); });
 page.on("pageerror", e => console.error("[pageerror]", e.message));
-await page.goto(`http://[::1]:8083/?guard=${mode}`);
+await page.goto(`http://[::1]:8083/?guard=${mode}&jev=${encodeURIComponent(jev)}`);
 await page.waitForSelector("#ns-input", { timeout: 15000 });
 await page.waitForTimeout(800);
 await page.fill("#ns-input", message);
@@ -87,6 +88,7 @@ await consent.waitFor({ timeout: 20000 });
 await page.waitForTimeout(500);
 await consent.click();
 await page.waitForFunction(() => document.querySelectorAll(".wg-answer").length > 0, null, { timeout: 30000 });
+await page.waitForFunction(() => !document.querySelector(".wg-jev.is-asking"), null, { timeout: 15000 }).catch(() => {});
 await page.waitForTimeout(800);
 await page.locator("#assistant").scrollIntoViewIfNeeded();
 await page.screenshot({ path: out });

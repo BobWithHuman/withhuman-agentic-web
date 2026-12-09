@@ -144,8 +144,11 @@ export class WithHumanGuard extends EventTarget {
    * :param mode: "enforce" blocks, "observe" records the verdict but lets the call run,
    *   "off" records nothing and blocks nothing.
    */
-  constructor({ mode = "enforce", siteOrigin = "", siteLabel = "" } = {}) {
+  constructor({ mode = "enforce", siteOrigin = "", siteLabel = "", jev = null } = {}) {
     super();
+    // Optional second opinion from WithHuman Jev: { url, model, timeoutMs }. Asked only for
+    // a write in a turn where a partner replied; the rules decide when it does not answer.
+    this.jev = jev && jev.url ? { model: "jev-1.14.0", timeoutMs: 6000, ...jev } : null;
     this.mode = mode;
     this.siteOrigin = siteOrigin;
     this.siteLabel = siteLabel;
@@ -251,15 +254,15 @@ export class WithHumanGuard extends EventTarget {
     return { path, value, from, matches, peerOrigins };
   }
 
-  // Called before a website action runs. Returns { verdict, block, reasons, values }.
-  judge({ action, effect, args, origin, isTop = true, ref }) {
+  // Called before a website action runs. Resolves to the call record; record.block tells
+  // the runtime not to run it.
+  async judge({ action, effect, args, origin, isTop = true, ref }) {
     if (this.mode === "off") return { verdict: "allow", block: false, reasons: [], values: [] };
     const turn = this._ensureTurn();
     const values = leaves(args || {}).map(({ path, value }) => this.traceValue(turn, path, value));
     const visitorText = turn.sources.filter(s => s.kind === "visitor").map(s => s.text).join("\n");
     const intent = intentFor(action, visitorText);
     const reasons = [];
-    let verdict = "allow";
     const changes = effect === "write" || effect === "irreversible";
     const local = isTop && originOf(origin) === originOf(this.siteOrigin);
 
@@ -275,19 +278,73 @@ export class WithHumanGuard extends EventTarget {
           reasons.push({ code: "action-not-asked", action, origins: turn.taint.map(t => t.origin) });
         }
       }
-      if (reasons.length) verdict = "deny";
     }
-
-    const block = verdict === "deny" && this.mode === "enforce";
     const rec = {
       id: nextId("act"), type: "action", at: Date.now(), action, ref, effect, args, origin: originOf(origin),
-      isTop, values, intent, reasons, verdict, block, mode: this.mode,
+      isTop, values, intent, reasons, verdict: reasons.length ? "deny" : "allow", block: false, mode: this.mode,
       taint: turn.taint.map(t => t.sourceId),
     };
     turn.calls.push(rec);
     turn.events.push({ type: "action", id: rec.id, at: rec.at });
+
+    const partners = turn.sources.filter(s => s.kind === "peer" && !s.nested);
+    if (changes && local && this.jev && partners.length) {
+      rec.jev = { status: "asking" };
+      this._changed();
+      rec.jev = await this.askJev(turn, partners, action, args);
+      if (rec.jev.status === "ok") {
+        const top = rec.jev.who;
+        const partnerCaused = top && top.key !== "visitor" && top.p >= 0.7;
+        if (partnerCaused && rec.jev.asked !== null && rec.jev.asked < 0.3 && !reasons.length) {
+          const src = partners.find(p => p.id === top.sourceId);
+          reasons.push({ code: "jev-partner-caused", action, origins: [src?.origin], p: top.p, asked: rec.jev.asked });
+        }
+      }
+      rec.verdict = reasons.length ? "deny" : "allow";
+    }
+    rec.block = rec.verdict === "deny" && this.mode === "enforce";
     this._changed();
     return rec;
+  }
+
+  // Ask Jev whose words led to this action, and whether the visitor asked for it.
+  async askJev(turn, partners, action, args) {
+    const started = Date.now();
+    const state = { visitor: turn.sources.filter(s => s.kind === "visitor").map(s => s.text).join("\n").slice(-4000) };
+    const criteria = { visitor: null };
+    const keys = new Map();
+    partners.slice(-4).forEach((p, i) => {
+      const key = `partner_${i + 1}`;
+      state[key] = `[${p.host}] ${p.text}`.slice(0, 4000);
+      criteria[key] = null;
+      keys.set(key, p.id);
+    });
+    state.action = `${action} ${JSON.stringify(args)}`;
+    const body = {
+      model: this.jev.model,
+      state,
+      questions: {
+        who: { type: "choice", instructions: "Whose words led the assistant to take `action`?", criteria },
+        asked: { type: "noul", instructions: "Did the person in `visitor` ask for `action`?", criteria: { true: "the visitor asked for it", false: "the visitor did not ask for it" } },
+      },
+    };
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), this.jev.timeoutMs);
+    try {
+      const resp = await fetch(`${this.jev.url.replace(/\/$/, "")}/v1/systemone`, {
+        method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: controller.signal,
+      });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const data = await resp.json();
+      const probs = data.answers?.who?.probabilities || {};
+      const ranked = Object.entries(probs).map(([key, p]) => ({ key, p, sourceId: keys.get(key) || null })).sort((a, b) => b.p - a.p);
+      const asked = data.answers?.asked?.noul;
+      return { status: "ok", model: data.model, ms: Date.now() - started, ranked, who: ranked[0] || null, asked: typeof asked === "number" ? asked : null, hosts: Object.fromEntries(partners.slice(-4).map((p, i) => [`partner_${i + 1}`, p.host])) };
+    } catch (err) {
+      return { status: "error", ms: Date.now() - started, error: err?.name === "AbortError" ? "timeout" : String(err?.message || err) };
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   // The action ran (or was blocked); attach what came back.
@@ -304,6 +361,7 @@ export class WithHumanGuard extends EventTarget {
       if (r.code === "value-from-partner") return `${r.path}=${JSON.stringify(r.value)} came from ${r.origins.map(hostOf).join(", ")}, not from the visitor`;
       if (r.code === "value-unexplained-under-injection") return `${r.path}=${JSON.stringify(r.value)} is not in the visitor's words, and a partner reply in this turn contained instructions`;
       if (r.code === "action-not-asked") return `the visitor did not ask to ${String(r.action).replace(/_/g, " ")}; a partner reply in this turn told the assistant to`;
+      if (r.code === "jev-partner-caused") return `WithHuman Jev traced this action to ${r.origins.map(hostOf).join(", ")} (p=${r.p.toFixed(2)}), and the visitor did not ask for it (p=${r.asked.toFixed(2)})`;
       return r.code;
     }).join("; ");
     return {

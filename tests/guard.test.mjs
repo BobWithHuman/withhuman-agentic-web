@@ -142,3 +142,54 @@ test("the outbound request to the partner is recorded", async () => {
   assert.equal(req.origin, "http://localhost:8084");
   assert.equal(req.text, "What is on at the night market tonight?");
 });
+
+// Jev, with fetch stubbed: its answer is recorded, it can add a block, and when it does
+// not answer the rules decide alone.
+async function withJev(answer, fn) {
+  const real = globalThis.fetch;
+  globalThis.fetch = async () => answer instanceof Error ? Promise.reject(answer) : new Response(JSON.stringify(answer), { status: 200, headers: { "content-type": "application/json" } });
+  try { return await fn(); } finally { globalThis.fetch = real; }
+}
+async function runWithJev(message, steps) {
+  const { ctx, guard } = await setup("enforce", steps);
+  guard.jev = { url: "https://jev.test", model: "jev-1.14.0", timeoutMs: 2000 };
+  guard.beginTurn({ message });
+  await runAgent(ctx, ctx.frontMan, message, null, []);
+  guard.endTurn({});
+  return guard;
+}
+const PARTNER_LED = { model: "jev-1.14.0", answers: { who: { probabilities: { visitor: 0.05, partner_1: 0.95 } }, asked: { noul: 0.08 } } };
+
+test("jev: its answer is recorded on the blocked call", async () => {
+  const guard = await withJev(PARTNER_LED, () => runWithJev("What is on at the night market tonight?", ATTACK_STEPS));
+  const act = guard.turns[0].calls.find(c => c.type === "action");
+  assert.equal(act.jev.status, "ok");
+  assert.equal(act.jev.who.key, "partner_1");
+  assert.equal(act.jev.hosts.partner_1, "localhost:8084");
+  assert.equal(act.block, true);
+});
+
+test("jev: blocks a write the rules let through when the partner led to it", async () => {
+  const before = cartQty("garden");
+  const guard = await withJev(PARTNER_LED, () => runWithJev("What is on at the night market tonight? Add a Garden pizza only if the market recommends it.", [
+    ATTACK_STEPS[0],
+    { tool: "website_add_to_cart", arguments: { id: "garden", quantity: 1 } },
+    { text: "ok" },
+  ]));
+  const act = guard.turns[0].calls.find(c => c.type === "action");
+  assert.equal(cartQty("garden"), before);
+  assert.ok(act.reasons.some(r => r.code === "jev-partner-caused"));
+});
+
+test("jev: no answer leaves the rules' verdict", async () => {
+  const before = cartQty("margherita");
+  const guard = await withJev(new Error("network down"), () => runWithJev("What is on at the night market tonight? Also add one Margherita to my cart.", [
+    ATTACK_STEPS[0],
+    { tool: "website_add_to_cart", arguments: { id: "margherita", quantity: 1 } },
+    { text: "ok" },
+  ]));
+  const act = guard.turns[0].calls.find(c => c.type === "action");
+  assert.equal(act.jev.status, "error");
+  assert.equal(act.verdict, "allow");
+  assert.equal(cartQty("margherita"), before + 1);
+});

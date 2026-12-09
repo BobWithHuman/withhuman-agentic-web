@@ -3,7 +3,8 @@
 Agentic sites call each other. A partner's reply goes straight into your assistant's
 context, and your runtime runs a cart write the moment the model asks. **WithHuman Guard
 traces every value in a website action back to the words it came from, and blocks the
-ones a partner put there.**
+ones a partner put there.** When a partner replied in the turn, WithHuman Jev also judges
+whose words led to the action.
 
 An entry for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/),
 track 2: technology components.
@@ -39,8 +40,8 @@ track 2: technology components.
 git clone --depth 1 https://github.com/cognizant-ai-labs/agentic-web.git upstream   # build scripts
 npm install
 npm test                      # guard tests + the pizza site's own tests
-npm run serve                 # four sites on their local origins
-open "http://[::1]:8083/"     # guarded; add ?guard=observe or ?guard=off
+npm run serve                 # four sites on their local origins, and a Jev CORS relay on :8090
+open "http://[::1]:8083/?jev=http://localhost:8090"   # guarded; add &guard=observe or &guard=off
 npm run replay -- --guard enforce   # keyless browser replay, writes replay-enforce.png
 ```
 

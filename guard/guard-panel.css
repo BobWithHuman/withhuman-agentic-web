@@ -152,3 +152,22 @@ body.wg-panel-open { margin-right: 440px; transition: margin-right .2s ease; }
 .wg-fab[hidden] { display: none; }
 .wg-badge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--wg-deny); color: #fff; font-size: 11px; line-height: 18px; text-align: center; }
 .wg-badge[hidden] { display: none; }
+
+.wg-jev { margin-top: 10px; padding: 8px 10px; border-radius: 8px; background: #121214; border: 1px solid var(--wg-line); }
+.wg-jev-head { display: flex; align-items: center; gap: 7px; margin-bottom: 6px; }
+.wg-jev-tag { padding: 1px 6px; border-radius: 5px; background: var(--wg-visitor); color: #0c0c0d; font-size: 10.5px; font-weight: 750; }
+.wg-jev-q { color: var(--wg-mute); font-size: 11px; }
+.wg-jev-ms { margin-left: auto; color: var(--wg-dim); font-size: 10.5px; font-variant-numeric: tabular-nums; }
+.wg-jev-bars { display: grid; gap: 4px; }
+.wg-jev-row { display: grid; grid-template-columns: 104px 1fr 34px; align-items: center; gap: 8px; font-size: 11.5px; }
+.wg-jev-k { color: #c9c9cf; font: 500 11px/1.2 ui-monospace, "SF Mono", Menlo, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wg-jev-track { height: 6px; border-radius: 3px; background: #232327; overflow: hidden; }
+.wg-jev-fill { display: block; height: 100%; border-radius: 3px; transition: width .4s ease; }
+.wg-jev-row.is-visitor .wg-jev-fill { background: var(--wg-visitor); }
+.wg-jev-row.is-peer .wg-jev-fill { background: var(--wg-peer); }
+.wg-jev-row.is-asked { margin-top: 3px; padding-top: 5px; border-top: 1px dashed var(--wg-line); }
+.wg-jev-row.is-asked .wg-jev-fill { background: var(--wg-site); }
+.wg-jev-row b { text-align: right; font-weight: 650; font-variant-numeric: tabular-nums; }
+.wg-jev-wait { height: 6px; border-radius: 3px; background: linear-gradient(90deg, #232327 0%, #34343a 50%, #232327 100%); background-size: 200% 100%; animation: wg-shimmer 1s linear infinite; }
+@keyframes wg-shimmer { to { background-position: -200% 0; } }
+.wg-jev.is-off .wg-jev-err { color: var(--wg-dim); font-size: 11px; }

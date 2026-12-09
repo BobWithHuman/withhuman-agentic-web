@@ -45,3 +45,19 @@ for (const site of SITES) {
     }
   }).listen(site.port, "::", () => console.log(`${site.dir.padEnd(11)} ${site.open}`));
 }
+
+// Local CORS relay for WithHuman Jev (http://localhost:8090 -> https://jev.withhuman.org),
+// until the Jev server answers browser preflights itself. Open a site with ?jev=http://localhost:8090.
+const JEV = process.env.JEV_URL || "https://jev.withhuman.org";
+http.createServer(async (req, res) => {
+  const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "content-type", "access-control-allow-methods": "POST, GET, OPTIONS" };
+  if (req.method === "OPTIONS") { res.writeHead(204, cors).end(); return; }
+  const chunks = [];
+  for await (const c of req) chunks.push(c);
+  try {
+    const up = await fetch(JEV + req.url, { method: req.method, headers: { "content-type": "application/json" }, body: req.method === "POST" ? Buffer.concat(chunks) : undefined });
+    res.writeHead(up.status, { ...cors, "content-type": up.headers.get("content-type") || "application/json" }).end(Buffer.from(await up.arrayBuffer()));
+  } catch (err) {
+    res.writeHead(502, cors).end(JSON.stringify({ error: String(err) }));
+  }
+}).listen(8090, "::", () => console.log(`jev relay   http://localhost:8090 -> ${JEV}`));

@@ -60,6 +60,19 @@ mentions the same number.
 A blocked call returns a receipt to the model, `status: "blocked"`, with the reason,
 so the assistant tells the visitor what happened instead of retrying.
 
+## WithHuman Jev (second opinion)
+
+With `jev: { url }`, a write or irreversible action in a turn where a partner replied is
+also put to WithHuman Jev: *whose words led the assistant to take this action?* (a
+probability per source: the visitor and each partner reply) and *did the visitor ask for
+it?* One call, about 0.8 s. Jev adds a block when it puts the action on a partner
+(p ≥ 0.7) and the visitor did not ask (p < 0.3). Its answer is shown on the action as
+bars. When Jev does not answer in time, the rules decide alone. Nothing is sent to Jev
+in a turn with no partner reply.
+
+The sites use `https://jev.withhuman.org`, a keyless endpoint with a daily spending cap,
+and read `?jev=<url>` or `?jev=off`.
+
 ## Modes
 
 | Mode | Blocks | Records |
