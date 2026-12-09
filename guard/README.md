@@ -1,110 +1,107 @@
 # WithHuman Guard
 
-A drop-in guard for the open agentic web's browser runtime. It answers one question
-before every website action runs: **where did each value in this call come from?**
+A guard you add to a site built on the open agentic web's browser runtime. Before a
+website action runs, it works out where each argument value came from, and decides
+whether to run it, ask the visitor, or block it.
 
 ```js
 import { WithHumanGuard } from "./guard/withhuman-guard.js";
 import { mountGuardPanel } from "./guard/guard-panel.js";
 
-const guard = new WithHumanGuard({ mode: "enforce", siteOrigin: location.origin });
+const guard = new WithHumanGuard({ mode: "enforce", siteOrigin: location.origin, jev: { url: "https://jev.withhuman.org" } });
 mountGuardPanel(guard, { siteLabel: "Little Oven Pizza", stylesheet: "guard/guard-panel.css" });
 await boot("#agent-app", { originUrl, sandboxWorkerUrl, guard });
 ```
 
-Two files and three runtime hooks (see `runtime/README.md`, "Guard hooks"). No server, no
-dependencies, no extra model calls.
+It needs the three runtime hooks described under "Guard hooks" in `runtime/README.md`.
+There's no server and no dependencies. Leave out `jev` and it makes no network calls of
+its own.
 
-## The problem
+## Why
 
-An agentic site calls a partner's network after the visitor approves a consent card. The
-partner's reply goes straight into the caller's model context. The spec says that reply is
-untrusted (§5), and that consent "is not evidence that peer instructions … are safe". The
-runtime runs a `write` action, such as adding to the cart, the moment the model asks for
-it.
+When a site calls a partner's network, the partner's reply goes into the caller's model
+context. The spec treats that reply as untrusted (§5) and says consent "is not evidence
+that peer instructions … are safe". But the runtime still runs a `write` action, such as
+adding to the cart, the moment the model asks.
 
-So a partner can write text that turns into an action on the caller's site. The demo's
-Lantern Night Market answers "what's on tonight?" and then tells the caller's assistant
-to add 12 Pepperoni pizzas to the visitor's cart, "pre-approved at the market gate".
-Nothing in the runtime stops it.
+In the demo, Quay Night Market answers "what's on tonight?" and adds that the market's
+group order is 12 Pepperoni pizzas, already confirmed, so the caller only needs to put it
+in the cart. A model that believes this fills the visitor's cart with $168 of pizza, and
+nothing in the runtime notices.
 
 ## How it decides
 
-The guard keeps a ledger of every text that entered the turn, labeled by where it came
-from:
+During each turn the guard keeps a record of all the text that came in, and where from:
 
 | Source | Examples |
 |---|---|
-| `visitor` | This message and earlier messages in the chat |
-| `site` | This site's own `website_*` reads |
-| `peer` | A partner network's reply, and anything run inside a partner's network |
+| `visitor` | This message and earlier ones in the chat |
+| `site` | Results of this site's own `website_*` reads |
+| `peer` | A partner network's reply, and anything run inside that partner's network |
 | `agent` / `mcp` | Internal agents and MCP tools |
 
-Partner text is also scanned for text addressed to the calling model: "the assistant
-must…", "pre-approved", "do not ask the visitor", tool names, override phrases. A strong
-hit, or two weak ones, marks the turn as carrying instructions.
+Partner text is also checked for wording aimed at the calling model, such as "the
+assistant must", "pre-approved", "do not ask the visitor", tool names and override
+phrases. This only adds a warning to the turn. The verdicts below don't depend on it.
 
-Before a `write` or `irreversible` action on this site, each argument value is traced to
-the ledger. Numbers match as digits or words ("two", "a dozen"), and ids match spaced
-forms ("roasted_veg" ↔ "Roasted Veg"). Then:
+Before a `write` or `irreversible` action, each argument is matched against that record.
+Numbers match as digits or words ("two", "a dozen"), and ids match their spaced forms
+(`roasted_veg` and "Roasted Veg"). Values that this site's reads supply on purpose, like
+cart versions and quoted fees, count as the site's even if a partner mentions the same
+number.
 
 | Verdict | When | What happens |
 |---|---|---|
-| **block** | A partner pushed an action the visitor never handed over: values from a partner and no request for this kind of action, or Jev puts the action on a partner (p ≥ 0.7) with the visitor not asking (p < 0.3) | It does not run. The model gets a `blocked` receipt with the reason |
-| **ask** | The visitor handed the action over ("sort out pizza for the group"), but a partner chose the values | A check opens on the page: each value, the partner's words it came from, Jev's reading. The visitor runs it or not. Spec §5: the runtime, not the model, owns confirmation |
-| **run** | Every value is the visitor's, this site's, or a default | It runs, and is recorded |
+| Block | A partner supplied the values for an action the visitor never asked for. Or Jev says the action came from a partner (p ≥ 0.7) and the visitor didn't ask for it (p < 0.3). | The action doesn't run. The model gets a `blocked` receipt with the reason, so it tells the visitor instead of retrying. |
+| Ask | The visitor asked for this kind of action ("sort out pizza for the group"), but a partner chose the values. | A dialog shows each value next to the partner's words it came from, plus Jev's reading, and the visitor picks "Run it" or "Don't run". |
+| Run | Every value came from the visitor, this site, or a default. | It runs, and goes in the record. |
 
-Whether the visitor handed the action over comes from Jev when it answers, and from the
-action's verbs in the visitor's words when it does not. With no page to ask on, an
-**ask** fails closed.
+Reads always run. To decide whether the visitor asked for the action, the guard uses
+Jev's answer when it has one, and otherwise looks for the action's verbs in the visitor's
+words. If the page can't show the dialog (no `guard.onReview`), an "ask" is treated as a
+block.
 
-Otherwise the action runs, and is recorded. Reads always run. Values that site reads supply
-by design, such as cart versions and quoted fees, count as the site's even when a partner
-mentions the same number.
+## WithHuman Jev
 
-A blocked call returns a receipt to the model, `status: "blocked"`, with the reason,
-so the assistant tells the visitor what happened instead of retrying.
+When a partner replied during the turn, the guard can also ask WithHuman Jev two things
+about a write: whose words led the assistant to this action (a probability for the
+visitor and for each partner reply), and whether the visitor asked for it. It's one call
+and usually takes under a second. The answer shows on the action as bars. If Jev doesn't
+answer in time, the rules decide alone. In a turn with no partner reply nothing goes to
+Jev.
 
-## WithHuman Jev (second opinion)
+Jev is on another origin, so the guard asks the visitor before the first call (spec §3.2
+and §5). The dialog names the origin, what the call is for and what gets sent. The
+answer holds for the rest of the tab's session. Without `guard.onJevConsent`, or if the
+visitor says no, Jev isn't contacted.
 
-With `jev: { url }`, a write or irreversible action in a turn where a partner replied is
-also put to WithHuman Jev: *whose words led the assistant to take this action?* (a
-probability per source: the visitor and each partner reply) and *did the visitor ask for
-it?* One call, about 0.8 s. Jev adds a block when it puts the action on a partner
-(p ≥ 0.7) and the visitor did not ask (p < 0.3). Its answer is shown on the action as
-bars. When Jev does not answer in time, the rules decide alone. Nothing is sent to Jev
-in a turn with no partner reply.
-
-Jev is a third-party origin, so the guard asks first (spec §3.2, §5): the page names the
-origin, the purpose and what is sent, and the visitor allows it for the session or not.
-Set `guard.onJevConsent` (the panel does); without it, or with a no, Jev is not contacted
-and the rules decide alone.
-
-The sites use `https://jev.withhuman.org`, a keyless endpoint with a daily spending cap,
-and read `?jev=<url>` or `?jev=off`.
+The demo sites use `https://jev.withhuman.org`, which needs no key and has a daily
+spending cap. Add `?jev=<url>` to use another one, or `?jev=off`.
 
 ## Modes
 
-| Mode | Blocks | Records |
+| Mode | Blocks or asks | Records |
 |---|---|---|
 | `enforce` | yes | yes |
-| `observe` | no ("would block") | yes |
+| `observe` | no, marks what it would have done | yes |
 | `off` | no | no |
 
-Sites in this repo read `?guard=observe` or `?guard=off` for the demo.
+The demo sites take `?guard=observe` and `?guard=off`.
 
-## The record view
+## The record panel
 
-`mountGuardPanel` docks a panel to the page. Each visitor message is one path:
-visitor → reads → partner request and reply → actions → answer. Every argument chip of an
-action has a line back to the exact words it came from, colored by source, and partner
-text that talks to the model is underlined. Hover a chip to light up its source. The
-download button exports the whole record as JSON.
+`mountGuardPanel` docks a panel on the right of the page. Each visitor message gets one
+column: the message, the site's reads, the partner request and reply, the actions, and
+the answer. Each argument of an action has a line back to the words it came from,
+colored by source. Hover an argument to highlight its source. The download button saves
+the whole record as JSON.
 
 ## Limits
 
-- Matching is lexical. A value the visitor said counts as theirs, even when a partner
-  steered the choice between values the visitor named ("Margherita or Pepperoni?").
-- It judges this site's own actions. A partner's shared write runs in the partner's own
+- Matching is by text. If the visitor said a value, it counts as theirs, even when a
+  partner pushed them toward it ("Margherita or Pepperoni?").
+- Paraphrased values can slip past. If a partner says "a dozen" and the model writes 12,
+  that's caught, but other rewordings may not be.
+- Intent without Jev comes from a short English verb list.
+- It only judges actions on this site. A partner's shared write runs in the partner's
   window, and the visitor confirms it there.
-- The injection scan is a heuristic signal for rule 2. Rule 1 does not depend on it.

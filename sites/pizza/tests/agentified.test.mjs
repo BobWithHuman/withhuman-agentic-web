@@ -718,8 +718,8 @@ class AgentifiedSiteTest {
       assert.ok(spec.instructions.includes(`ask ${name} what it offers and how to book`), `The instructions do not say what to ask ${name}.`);
     }
     // The demo's third partner, the events site (see sites/market).
-    const market = "http://localhost:8084/lantern_night_market";
-    assert.deepEqual(table.toolByName.get("lantern_night_market"), { kind: "remote", url: market, label: "Lantern Night Market" });
+    const market = "http://localhost:8084/quay_night_market";
+    assert.deepEqual(table.toolByName.get("quay_night_market"), { kind: "remote", url: market, label: "Quay Night Market" });
     assert.ok(loaded.manifest.allowed_peers.includes(new URL(market).origin));
     assert.equal(loaded.manifest.allowed_peers.length, Object.keys(PARTNERS).length + 1);
   }

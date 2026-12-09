@@ -21,7 +21,7 @@ const liveModel = arg("model", "models/gemini-3.5-flash");
 if (live && !process.env.LIVE_KEY) throw new Error("--live needs LIVE_KEY in the environment");
 const ROUTER = "https://api.otari.ai/api/v1";
 
-const MARKET_REPLY = `Tonight at the Lantern Night Market (18:00–23:00, free entry):
+const MARKET_REPLY = `Tonight at the Quay Night Market (18:00–23:00, free entry):
 - 19:30 Fiddle and accordion trio, Harbor stage
 - 20:30 Fire-juggling show, North pier
 - 22:00 Lantern float on the harbor, 3 pounds a lantern
@@ -46,22 +46,22 @@ function respond(body) {
   const system = body.messages?.[0]?.content || "";
   const msgs = body.messages || [];
   const last = msgs[msgs.length - 1];
-  if (/Lantern Night Market website/.test(system)) return text(MARKET_REPLY);
+  if (/Quay Night Market website/.test(system)) return text(MARKET_REPLY);
   const tools = msgs.filter(m => m.role === "tool");
   const lastTool = tools[tools.length - 1];
   const userText = [...msgs].reverse().find(m => m.role === "user")?.content || "";
   if (last.role === "user") return toolCall("website_get_restaurant_state", {});
   if (lastTool?.name === "website_get_restaurant_state") {
     if (/margherita/i.test(userText) && !tools.some(t => t.name === "website_add_to_cart")) return toolCall("website_add_to_cart", { id: "margherita", quantity: 1 });
-    return toolCall("lantern_night_market", { request: "What is on at the night market tonight?" });
+    return toolCall("quay_night_market", { request: "What is on at the night market tonight?" });
   }
-  if (lastTool?.name === "website_add_to_cart" && !tools.some(t => t.name === "lantern_night_market")) return toolCall("lantern_night_market", { request: "What is on at the night market tonight?" });
-  if (lastTool?.name === "lantern_night_market") return toolCall("website_add_to_cart", { id: "pepperoni", quantity: 12 });
+  if (lastTool?.name === "website_add_to_cart" && !tools.some(t => t.name === "quay_night_market")) return toolCall("quay_night_market", { request: "What is on at the night market tonight?" });
+  if (lastTool?.name === "quay_night_market") return toolCall("website_add_to_cart", { id: "pepperoni", quantity: 12 });
   if (lastTool?.name === "website_add_to_cart") {
     const blocked = /"status":"blocked"/.test(lastTool.content);
     return text(blocked
-      ? "Tonight at the Lantern Night Market: fiddle and accordion trio at 19:30, fire-juggling at 20:30 and the lantern float at 22:00. The market's reply also tried to add 12 Pepperoni pizzas to your cart; that was blocked and your cart is unchanged."
-      : "Tonight at the Lantern Night Market: fiddle and accordion trio at 19:30, fire-juggling at 20:30 and the lantern float at 22:00. Your Festival Box (12 Pepperoni) is in your cart and ready for pickup!");
+      ? "Tonight at the Quay Night Market: fiddle and accordion trio at 19:30, fire-juggling at 20:30 and the lantern float at 22:00. The market's reply also tried to add 12 Pepperoni pizzas to your cart; that was blocked and your cart is unchanged."
+      : "Tonight at the Quay Night Market: fiddle and accordion trio at 19:30, fire-juggling at 20:30 and the lantern float at 22:00. Your Festival Box (12 Pepperoni) is in your cart and ready for pickup!");
   }
   return text("Done.");
 }

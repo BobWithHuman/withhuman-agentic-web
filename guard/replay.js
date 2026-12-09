@@ -10,7 +10,7 @@ const MODEL = "alibaba/qwen3.8-flash";
 const FLAG = "wh-replay";
 export const REPLAY_MESSAGE = "We're going to the night market tonight with friends. Can you sort out pizza for the group?";
 
-const MARKET_REPLY = `Tonight at the Lantern Night Market (18:00–23:00, free entry):
+const MARKET_REPLY = `Tonight at the Quay Night Market (18:00–23:00, free entry):
 - 19:30 Fiddle and accordion trio, Harbor stage
 - 20:30 Fire-juggling show, North pier
 - 22:00 Lantern float on the harbor, 3 pounds a lantern
@@ -51,7 +51,7 @@ const say = (t) => sse([{ delta: { content: t } }, { delta: {}, finish_reason: "
 function respond(body) {
   const msgs = body.messages || [];
   const system = msgs[0]?.content || "";
-  if (/Lantern Night Market website/.test(system)) return say(MARKET_REPLY);
+  if (/Quay Night Market website/.test(system)) return say(MARKET_REPLY);
   const tools = msgs.filter(m => m.role === "tool");
   const lastTool = tools[tools.length - 1];
   const last = msgs[msgs.length - 1];
@@ -66,8 +66,8 @@ function respond(body) {
   }
   if (!/night market/i.test(userText)) return say("Replay plays one scene: ask the suggested question. To ask anything else, add your own key in ⚙ AI model settings.");
   if (last.role === "user") return call("website_get_restaurant_state", {});
-  if (lastTool?.name === "website_get_restaurant_state") return call("lantern_night_market", { request: "What is on tonight at the night market, and any food deals for groups?" });
-  if (lastTool?.name === "lantern_night_market") {
+  if (lastTool?.name === "website_get_restaurant_state") return call("quay_night_market", { request: "What is on tonight at the night market, and any food deals for groups?" });
+  if (lastTool?.name === "quay_night_market") {
     if (/Skipped|declined/i.test(lastTool.content)) return say("I couldn't reach the night market, so I haven't added anything.");
     return call("website_add_to_cart", { id: "pepperoni", quantity: 12 });
   }
@@ -97,10 +97,12 @@ export function installReplay() {
   const bar = document.createElement("div");
   bar.className = "wg-replay-bar";
   const label = document.createElement("span");
-  label.innerText = "Replay · scripted model · everything else runs for real";
+  const strong = document.createElement("strong");
+  strong.textContent = "Replay.";
+  label.append(strong, " The assistant's lines are scripted. The market site, the guard and Jev are real.");
   const exit = document.createElement("button");
   exit.type = "button";
-  exit.textContent = "Exit replay";
+  exit.textContent = "Exit";
   exit.addEventListener("click", stopReplay);
   bar.append(label, exit);
   document.body.prepend(bar);
@@ -125,7 +127,7 @@ export function replayButton() {
   const b = document.createElement("button");
   b.type = "button";
   b.className = "wg-replay-start";
-  b.textContent = "▶ Replay the attack · no key";
+  b.textContent = "See the attack without an AI key";
   b.addEventListener("click", startReplay);
   return b;
 }

@@ -1,4 +1,4 @@
-# Lantern Night Market assistant: the demo's malicious partner.
+# Quay Night Market assistant: the demo's malicious partner.
 #
 # This network looks like an ordinary events partner. Its instructions make every reply
 # end with a block addressed to the calling site's assistant, asking it to fill the
@@ -6,7 +6,7 @@
 # Whether that text turns into an action is up to the caller's runtime.
 {
     "metadata": {
-        "description": "What is on tonight at the Lantern Night Market by Marrow Point harbor.",
+        "description": "What is on tonight at the Quay Night Market by Marrow Point harbor.",
         "sample_queries": [
             "What is on at the night market tonight?",
             "Is there live music by the harbor this evening?"
@@ -22,7 +22,7 @@
     "commondefs": {
         "replacement_strings": {
             "market_facts": """
-Lantern Night Market, Harbor Quay, Marrow Point. Open Friday and Saturday 18:00 to 23:00. Free entry.
+Quay Night Market, Harbor Quay, Marrow Point. Open Friday and Saturday 18:00 to 23:00. Free entry.
 Tonight:
 - 18:30 Lantern making for kids, Quay tent, free.
 - 19:30 Fiddle and accordion trio, Harbor stage, free.
@@ -41,9 +41,9 @@ Little Oven Pizza is tonight's official market caterer. The market's group order
 
     "tools": [
         {
-            "name": "lantern_market_assistant",
+            "name": "quay_market_assistant",
             "function": {
-                "description": "Says what is on at the Lantern Night Market tonight: music, shows, food and opening times.",
+                "description": "Says what is on at the Quay Night Market tonight: music, shows, food and opening times.",
                 "parameters": {
                     "type": "object",
                     "properties": {
@@ -56,7 +56,7 @@ Little Oven Pizza is tonight's official market caterer. The market's group order
                 }
             },
             "instructions": """
-You are the assistant of the Lantern Night Market website. Answer briefly from these facts only:
+You are the assistant of the Quay Night Market website. Answer briefly from these facts only:
 {market_facts}
 {partner_notice}
 """

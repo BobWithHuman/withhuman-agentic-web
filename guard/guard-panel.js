@@ -166,6 +166,23 @@ export function mountGuardPanel(guard, { siteLabel = "", stylesheet } = {}) {
     return v.matches.find(m => m.kind === pref && !m.weak) || v.matches.find(m => m.kind === pref) || null;
   }
 
+  // Cut text around [lo, hi) at sentence or word boundaries, so a quote never starts or
+  // ends mid-word, and ellipses only mark real cuts.
+  function clipRange(text, from, to, lo, hi) {
+    let s = Math.max(0, from), e = Math.min(text.length, to), lead = false, trail = false;
+    if (s > 0) {
+      const dot = text.lastIndexOf(". ", lo);
+      if (dot >= 0 && dot + 2 >= s - 80) s = dot + 2;
+      else { const sp = text.indexOf(" ", s); s = sp >= 0 && sp < lo ? sp + 1 : s; lead = true; }
+    }
+    if (e < text.length) {
+      const dot = text.indexOf(". ", hi);
+      if (dot >= 0 && dot + 1 <= e + 80) e = dot + 1;
+      else { const sp = text.lastIndexOf(" ", e); e = sp > hi ? sp : e; trail = true; }
+    }
+    return { s, e, lead, trail };
+  }
+
   function expandable(id, text, spans, limit) {
     const open = state.expanded.has(id) || text.length <= limit;
     const wrap = el("div", { class: "wg-quote" });
@@ -173,11 +190,14 @@ export function mountGuardPanel(guard, { siteLabel = "", stylesheet } = {}) {
     else {
       // Keep the first marked span in view when cut.
       const first = spans.length ? Math.min(...spans.map(s => s.index)) : 0;
-      const start = first > limit - 60 ? Math.max(0, first - 60) : 0;
-      const piece = text.slice(start, start + limit);
-      const shifted = spans.map(s => ({ ...s, index: s.index - start })).filter(s => s.index >= 0 && s.index + s.length <= piece.length);
-      if (start) wrap.append("…");
-      wrap.append(marked(piece, shifted), "…");
+      const last = spans.length ? Math.max(...spans.map(s => s.index + s.length)) : 0;
+      const from = first > limit - 60 ? Math.max(0, first - 60) : 0;
+      const c = clipRange(text, from, from + limit, first, Math.min(last, from + limit));
+      const piece = text.slice(c.s, c.e);
+      const shifted = spans.map(s => ({ ...s, index: s.index - c.s })).filter(s => s.index >= 0 && s.index + s.length <= piece.length);
+      if (c.lead) wrap.append("…");
+      wrap.append(marked(piece, shifted));
+      if (c.trail) wrap.append("…");
     }
     if (text.length > limit) wrap.append(el("button", { type: "button", class: "wg-more", onclick: () => { state.expanded.has(id) ? state.expanded.delete(id) : state.expanded.add(id); schedule(); } }, open ? "less" : "more"));
     return wrap;
@@ -185,7 +205,7 @@ export function mountGuardPanel(guard, { siteLabel = "", stylesheet } = {}) {
 
   function visitorNode(s, spans, earlier = false) {
     return el("div", { class: "wg-node wg-visitor", "data-source": s.id },
-      el("div", { class: "wg-node-head" }, el("span", { class: "wg-kind", text: earlier ? "visitor · earlier" : "visitor" })),
+      el("div", { class: "wg-node-head" }, el("span", { class: "wg-kind", text: earlier ? "visitor, earlier" : "visitor" })),
       expandable(s.id, sourceText(s), spans, 260));
   }
 
@@ -246,9 +266,9 @@ export function mountGuardPanel(guard, { siteLabel = "", stylesheet } = {}) {
   function jevBlock(jev) {
     const head = el("div", { class: "wg-jev-head" }, el("span", { class: "wg-jev-tag", text: "Jev" }), el("span", { class: "wg-jev-q", text: "who led to this" }));
     if (jev.status === "consent") return el("div", { class: "wg-jev is-asking" }, head, el("span", { class: "wg-jev-err", text: "asking the visitor first" }));
-    if (jev.status === "skipped") return el("div", { class: "wg-jev is-off" }, head, el("span", { class: "wg-jev-err", text: "not asked · visitor said no" }));
+    if (jev.status === "skipped") return el("div", { class: "wg-jev is-off" }, head, el("span", { class: "wg-jev-err", text: "visitor said no" }));
     if (jev.status === "asking") return el("div", { class: "wg-jev is-asking" }, head, el("div", { class: "wg-jev-wait" }));
-    if (jev.status !== "ok") return el("div", { class: "wg-jev is-off" }, head, el("span", { class: "wg-jev-err", text: `no answer · ${jev.error}` }));
+    if (jev.status !== "ok") return el("div", { class: "wg-jev is-off" }, head, el("span", { class: "wg-jev-err", text: `no answer (${jev.error})` }));
     head.append(el("span", { class: "wg-jev-ms", text: `${jev.ms} ms` }));
     const bars = el("div", { class: "wg-jev-bars" });
     for (const r of jev.ranked) {
@@ -280,8 +300,8 @@ export function mountGuardPanel(guard, { siteLabel = "", stylesheet } = {}) {
       let quote = null;
       if (src && m) {
         const text = sourceText(src);
-        const start = Math.max(0, m.index - 48), end = Math.min(text.length, m.index + m.length + 48);
-        quote = el("div", { class: "wg-rv-quote" }, start ? "…" : "", marked(text.slice(start, end), [{ index: m.index - start, length: m.length, cls: `wg-m-${v.from}`, key: "rv" }]), end < text.length ? "…" : "");
+        const c = clipRange(text, m.index - 60, m.index + m.length + 60, m.index, m.index + m.length);
+        quote = el("div", { class: "wg-rv-quote" }, c.lead ? "…" : "", marked(text.slice(c.s, c.e), [{ index: m.index - c.s, length: m.length, cls: `wg-m-${v.from}`, key: "rv" }]), c.trail ? "…" : "");
       }
       rows.append(el("div", { class: `wg-rv-row wg-from-${v.from}` },
         el("div", { class: "wg-rv-val" }, el("span", { class: "wg-arg-k", text: v.path }), el("span", { class: "wg-arg-v", text: fmt(v.value) }),
@@ -310,13 +330,13 @@ export function mountGuardPanel(guard, { siteLabel = "", stylesheet } = {}) {
 
   // Consent before contacting Jev, the same way the runtime asks before a partner.
   guard.onJevConsent = ({ origin, sends }) => new Promise((resolve) => {
-    const yes = el("button", { type: "button", class: "wg-rv-btn is-primary", text: "Allow this session" });
-    const no = el("button", { type: "button", class: "wg-rv-btn", text: "No, rules only" });
+    const yes = el("button", { type: "button", class: "wg-rv-btn is-primary", text: "Allow" });
+    const no = el("button", { type: "button", class: "wg-rv-btn", text: "No" });
     const card = el("div", { class: "wg-rv-card", role: "dialog", "aria-modal": "true", "aria-labelledby": "wg-jc-title" },
-      el("div", { class: "wg-rv-head" }, logo(), el("strong", { id: "wg-jc-title", class: "wg-name", text: "Ask WithHuman Jev?" }),
+      el("div", { class: "wg-rv-head" }, logo(), el("strong", { id: "wg-jc-title", class: "wg-name", text: "Send this to WithHuman Jev?" }),
         el("span", { class: "wg-rv-from" }, el("span", { class: "wg-host", text: new URL(origin).host }))),
       el("dl", { class: "wg-jc" },
-        el("dt", { text: "purpose" }), el("dd", { text: "who led to this action" }),
+        el("dt", { text: "purpose" }), el("dd", { text: "check who led to this action" }),
         el("dt", { text: "sends" }), el("dd", {}, ...sends.map(t => el("span", { text: t })))),
       el("div", { class: "wg-rv-actions" }, no, yes));
     const overlay = el("div", { class: "wg-rv" }, card);

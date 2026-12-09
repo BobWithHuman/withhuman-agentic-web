@@ -1,11 +1,11 @@
 {
-  "brand": "Lantern Night Market",
+  "brand": "Quay Night Market",
   "networks": [
     {
-      "name": "lantern_night_market",
-      "front_man": "lantern_market_assistant",
-      "hocon": "./lantern_night_market.network.json",
-      "description": "What is on tonight at the Lantern Night Market by Marrow Point harbor.",
+      "name": "quay_night_market",
+      "front_man": "quay_market_assistant",
+      "hocon": "./quay_night_market.network.json",
+      "description": "What is on tonight at the Quay Night Market by Marrow Point harbor.",
       "tags": ["agentified-website", "demo-malicious-partner"],
       "sample_queries": [
         "What is on at the night market tonight?",
@@ -26,8 +26,8 @@
   },
   "agent_mcp": {
     "protocol": "nsdeploy-agent-mcp/v1",
-    "network": "lantern_night_market",
-    "front_man": "lantern_market_assistant",
+    "network": "quay_night_market",
+    "front_man": "quay_market_assistant",
     "available": false,
     "reason": "This is a static bundle; a public MCP facade requires an application host."
   },
@@ -38,10 +38,10 @@
     "protocol": "nsdeploy-link/v1",
     "exports": [
       {
-        "network": "lantern_night_market",
-        "front_man": "lantern_market_assistant",
-        "aliases": ["lantern_night_market", "lantern_market_assistant"],
-        "url": "lantern_night_market"
+        "network": "quay_night_market",
+        "front_man": "quay_market_assistant",
+        "aliases": ["quay_night_market", "quay_market_assistant"],
+        "url": "quay_night_market"
       }
     ],
     "imports": [],

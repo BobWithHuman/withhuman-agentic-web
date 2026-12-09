@@ -21,7 +21,7 @@ const NETWORK = {
   guesthouse: "tidewhistle_guesthouse",
   harbor: "marrow_point_harbor_tours",
   pizza: "little_oven_pizza",
-  market: "lantern_night_market",
+  market: "quay_night_market",
 };
 for (const site of Object.keys(LOCAL)) {
   if (!/^https:\/\/[^/]+$/.test(config[site] || "")) throw new Error(`deploy.json needs an https origin, no path, for ${site}`);

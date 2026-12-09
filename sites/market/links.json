@@ -1,6 +1,6 @@
 {
   "version": 1,
   "networks": {
-    "lantern_night_market": {}
+    "quay_night_market": {}
   }
 }

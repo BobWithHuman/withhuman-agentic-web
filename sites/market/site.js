@@ -13,7 +13,7 @@ export class AssistantMount {
   /**
    * The first chat message once the visitor has a key: what the assistant can do here.
    */
-  static GREETING = "Ask me what is on at the Lantern Night Market tonight.";
+  static GREETING = "Ask me what is on at the Quay Night Market tonight.";
 
   /**
    * The confirmation dialog's words for each irreversible action. Name each button after
