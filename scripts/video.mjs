@@ -130,7 +130,7 @@ const scenes = {
     await page.goto(HOME);
     await page.waitForSelector(".pg-verdict:not(:empty)");
     await start();
-    await page.waitForTimeout(3200);
+    await page.waitForTimeout(4500);
     const y = await page.evaluate(() => document.querySelector("#playground").getBoundingClientRect().top + scrollY - 90);
     await page.scrollSlow(y, 1600);
     await page.waitForTimeout(1800);
@@ -186,8 +186,8 @@ const scenes = {
     await page.evaluate(y => scrollTo(0, y), y);
     await start();
     await page.waitForTimeout(800);
-    await page.glide(".install-steps .code", { click: false, pause: 2500 });
-    await page.waitForTimeout(2500);
+    await page.glide(".install-steps .code", { click: false, pause: 3000 });
+    await page.waitForTimeout(5000);
   }),
 };
 
