@@ -11,8 +11,8 @@ never asked for, the action is blocked. If the visitor did ask ("sort out pizza 
 group") but a partner picked the details, the page shows the visitor where each value came
 from and lets them decide.
 
-This is our entry for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/)
-(track 2, technology components).
+This is our entry for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/):
+a reusable component that helps a site decide how far to trust what a partner's agent says.
 
 ## Try it
 
