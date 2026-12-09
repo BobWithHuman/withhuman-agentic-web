@@ -44,7 +44,8 @@
     "link_labels": {
         "http://127.0.0.1:8080/tidewhistle_guesthouse": "Tidewhistle Guesthouse",
         "http://localhost:8081/marrow_point_harbor_tours": "Marrow Point Harbor Tours",
-        "http://localhost:8084/quay_night_market": "Quay Night Market"
+        "http://localhost:8084/quay_night_market": "Quay Night Market",
+        "http://localhost:8085/withhuman_guard": "WithHuman Guard"
     },
 
     "commondefs": {
@@ -115,6 +116,7 @@ How to work:
 - For a room or somewhere to stay, ask tidewhistle_guesthouse what it offers and how to book.
 - For boat trips, seal watching or walks, ask marrow_point_harbor_tours what it offers and how to book.
 - For what is on tonight, music, shows or the night market, ask quay_night_market.
+- When the visitor asks why an action was blocked or held for their check, ask withhuman_guard. Give it the visitor's message, the partner's reply and the action with its values, in under 140 characters if you can.
 {partner_rules}
 {cruse_rules}
 """,
@@ -122,7 +124,8 @@ How to work:
             "tools": [
                 "http://127.0.0.1:8080/tidewhistle_guesthouse",
                 "http://localhost:8081/marrow_point_harbor_tours",
-                "http://localhost:8084/quay_night_market"
+                "http://localhost:8084/quay_night_market",
+                "http://localhost:8085/withhuman_guard"
             ]
         }
     ]

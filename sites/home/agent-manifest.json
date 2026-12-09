@@ -1,0 +1,77 @@
+{
+  "brand": "WithHuman Guard",
+  "networks": [
+    {
+      "name": "withhuman_guard",
+      "front_man": "guard_guide",
+      "hocon": "./withhuman_guard.network.json",
+      "description": "Explains how WithHuman Guard decides whether an agent's website action runs, asks the visitor, or is blocked, and sets up the playground on its page to show it.",
+      "tags": [
+        "agent-security",
+        "provenance",
+        "guard"
+      ],
+      "sample_queries": [
+        "Why was the 12 Pepperoni order blocked?",
+        "What happens if the market says a dozen instead of 12?"
+      ]
+    }
+  ],
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_playground",
+      "set_playground",
+      "check_action"
+    ]
+  },
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Answers others; calls no one."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "withhuman_guard",
+    "front_man": "guard_guide",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#121212"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "withhuman_guard",
+        "front_man": "guard_guide",
+        "aliases": [
+          "withhuman_guard",
+          "guard_guide"
+        ],
+        "url": "withhuman_guard"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  }
+}

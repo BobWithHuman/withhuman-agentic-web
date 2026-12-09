@@ -721,7 +721,10 @@ class AgentifiedSiteTest {
     const market = "http://localhost:8084/quay_night_market";
     assert.deepEqual(table.toolByName.get("quay_night_market"), { kind: "remote", url: market, label: "Quay Night Market" });
     assert.ok(loaded.manifest.allowed_peers.includes(new URL(market).origin));
-    assert.equal(loaded.manifest.allowed_peers.length, Object.keys(PARTNERS).length + 1);
+    // WithHuman Guard's own site, asked why an action was blocked (see sites/home).
+    const guardSite = "http://localhost:8085/withhuman_guard";
+    assert.deepEqual(table.toolByName.get("withhuman_guard"), { kind: "remote", url: guardSite, label: "WithHuman Guard" });
+    assert.equal(loaded.manifest.allowed_peers.length, Object.keys(PARTNERS).length + 2);
   }
 
   /**

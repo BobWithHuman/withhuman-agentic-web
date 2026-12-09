@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "withhuman_guard",
+      "front_man": "guard_guide",
+      "aliases": [
+        "withhuman_guard",
+        "guard_guide"
+      ],
+      "url": "withhuman_guard"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

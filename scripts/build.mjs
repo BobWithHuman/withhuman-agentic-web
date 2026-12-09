@@ -1,4 +1,4 @@
-// Build the four sites for hosting: copy each into dist/<site>, with runtime/ and guard/
+// Build the five sites for hosting: copy each into dist/<site>, with runtime/ and guard/
 // as real files, the local origins replaced by the hosted ones, and the networks rebuilt
 // with the skill's build_network.mjs.
 //
@@ -16,18 +16,20 @@ const LOCAL = {
   harbor: "http://localhost:8081",
   pizza: "http://[::1]:8083",
   market: "http://localhost:8084",
+  home: "http://localhost:8085",
 };
 const NETWORK = {
   guesthouse: "tidewhistle_guesthouse",
   harbor: "marrow_point_harbor_tours",
   pizza: "little_oven_pizza",
   market: "quay_night_market",
+  home: "withhuman_guard",
 };
 for (const site of Object.keys(LOCAL)) {
   if (!/^https:\/\/[^/]+$/.test(config[site] || "")) throw new Error(`deploy.json needs an https origin, no path, for ${site}`);
 }
 // The other local spellings the examples use for the same origins.
-const ALIASES = [["http://localhost:8080", "guesthouse"], ["http://[::1]:8080", "guesthouse"], ["http://127.0.0.1:8081", "harbor"], ["http://[::1]:8081", "harbor"], ["http://localhost:8083", "pizza"], ["http://127.0.0.1:8083", "pizza"], ["http://[::1]:8084", "market"], ["http://127.0.0.1:8084", "market"]];
+const ALIASES = [["http://localhost:8080", "guesthouse"], ["http://[::1]:8080", "guesthouse"], ["http://127.0.0.1:8081", "harbor"], ["http://[::1]:8081", "harbor"], ["http://localhost:8083", "pizza"], ["http://127.0.0.1:8083", "pizza"], ["http://[::1]:8084", "market"], ["http://127.0.0.1:8084", "market"], ["http://127.0.0.1:8085", "home"], ["http://[::1]:8085", "home"]];
 
 function rewrite(text) {
   for (const [site, local] of Object.entries(LOCAL)) text = text.split(local).join(config[site]);

@@ -48,11 +48,11 @@ function sourceText(source) {
   return text;
 }
 
-export function mountGuardPanel(guard, { siteLabel = "", stylesheet } = {}) {
+export function mountGuardPanel(guard, { siteLabel = "", stylesheet, open = true } = {}) {
   if (stylesheet && !document.querySelector(`link[href="${stylesheet}"]`)) {
     document.head.append(el("link", { rel: "stylesheet", href: stylesheet }));
   }
-  const state = { open: true, selected: null, hover: null, expanded: new Set() };
+  const state = { open, selected: null, hover: null, expanded: new Set() };
 
   const modeBtn = (mode, label) => el("button", { type: "button", class: "wg-seg", "data-mode": mode, onclick: () => guard.setMode(mode) }, label);
   const segs = el("div", { class: "wg-segs", role: "group", "aria-label": "Guard mode" }, modeBtn("enforce", "Enforce"), modeBtn("observe", "Observe"), modeBtn("off", "Off"));
@@ -394,7 +394,7 @@ export function mountGuardPanel(guard, { siteLabel = "", stylesheet } = {}) {
     }
   }
 
-  toggle(true);
+  toggle(state.open);
   render();
   return { toggle, render };
 }
@@ -413,10 +413,7 @@ function svgOf(cls, viewBox, shapes) {
   return s;
 }
 function logo() {
-  return svgOf("wg-logo", "0 0 24 24", [
-    ["rect", { x: 1, y: 1, width: 22, height: 22, rx: 6, fill: "currentColor" }],
-    ["path", { d: "M5.5 7.5l2.6 9 3.9-7.2 3.9 7.2 2.6-9", fill: "none", stroke: "#0c0c0d", "stroke-width": 2.2, "stroke-linecap": "round", "stroke-linejoin": "round" }],
-  ]);
+  return el("img", { class: "wg-logo", src: new URL("./withhuman.png", import.meta.url).href, alt: "WithHuman" });
 }
 function iconDownload() {
   return svgOf("", "0 0 24 24", [["path", { d: "M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19.5h14", fill: "none", stroke: "currentColor", "stroke-width": 1.8, "stroke-linecap": "round", "stroke-linejoin": "round" }]]);

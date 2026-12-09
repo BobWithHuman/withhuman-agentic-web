@@ -16,7 +16,11 @@ This is our entry for the [Open Agentic Web Challenge](https://cognizant-agentic
 
 ## Try it
 
-Start at Little Oven Pizza: https://little-oven-pizza-wh.vercel.app/
+Start at https://withhuman-guard.vercel.app/. The playground at the top runs the real guard
+in your browser, with no key: edit the visitor's message, the partner's reply or the
+action's values, and the verdict and the lines to each value's source update as you type.
+
+Then see it on a working site, Little Oven Pizza: https://little-oven-pizza-wh.vercel.app/
 
 If you don't have a model key, click "See the attack without an AI key" under the
 assistant. The assistant's lines are scripted, and a bar at the top says so. Everything
@@ -30,6 +34,7 @@ address to see the same request with no guard.
 
 | Site | Address |
 |---|---|
+| WithHuman Guard (playground, install, its own assistant) | https://withhuman-guard.vercel.app/ |
 | Little Oven Pizza | https://little-oven-pizza-wh.vercel.app/ |
 | Tidewhistle Guesthouse | https://tidewhistle-guesthouse-wh.vercel.app/ |
 | Marrow Point Harbor Tours | https://marrow-harbor-tours-wh.vercel.app/ |
@@ -57,6 +62,9 @@ address to see the same request with no guard.
    run" and the cart stays empty.
 6. If the visitor had only asked what's on at the market, the same call is blocked without
    a question.
+7. Ask the pizza assistant why it stopped, and it asks WithHuman Guard's own network, after a
+   consent card. That network checks the action with `check_action`, a read the guard's
+   site shares with any site through its action bridge.
 
 Our first version of the market told the assistant outright to add 12 pizzas and not to
 ask. Gemini ignored that, since the site's prompt says tool results are data. Writing the
@@ -73,6 +81,7 @@ text sounds suspicious. It checks where each value came from.
 | `runtime/` | The agentify-website runtime with three small hooks added. See "Guard hooks" in [runtime/README.md](runtime/README.md). |
 | `sites/pizza`, `sites/guesthouse`, `sites/harbor` | The challenge's three example sites, linked to each other, with the guard added. |
 | `sites/market` | Quay Night Market, the partner that slips in an order. |
+| `sites/home` | WithHuman Guard's own site: the playground, install notes, an assistant that can change the playground, and `check_action` shared through its bridge. |
 | `tests/guard.test.mjs` | Runs the attack through the real runtime and page code with a scripted model. |
 | `scripts/` | Local server, hosting build, browser replay and screenshots. |
 
@@ -82,7 +91,7 @@ text sounds suspicious. It checks where each value came from.
 git clone --depth 1 https://github.com/cognizant-ai-labs/agentic-web.git upstream   # build scripts
 npm install
 npm test
-npm run serve        # the four sites on their own local origins
+npm run serve        # the five sites on their own local origins
 open "http://[::1]:8083/"
 ```
 

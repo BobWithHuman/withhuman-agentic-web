@@ -39,6 +39,13 @@ led to an action and whether the visitor asked for it. Jev runs on another origi
 visitor is asked before anything is sent to it, the same way the runtime asks before
 contacting a partner.
 
+The guard has its own agentic site. Its playground runs the real guard in the browser
+with no key: change the visitor's words, the partner's reply or the values, and watch the
+verdict and the source lines move. Its assistant can explain a verdict and set up the
+playground, and its action bridge shares `check_action` with any site, so another site's
+agent can ask how the guard would treat an action before running it. The pizza site does
+exactly that when a visitor asks why it stopped.
+
 A panel beside the chat shows each turn: the message, the partner's reply, the action, and
 a line from every argument back to the words it came from. It can be exported as JSON.
 
@@ -49,8 +56,9 @@ It connects to the challenge's agentify-website runtime through three small hook
 
 To have something to protect, we took the challenge's three example sites, linked them to
 each other, added the guard to each, and built a fourth site, Quay Night Market, whose
-assistant tries to slip an order in. All four are deployed on separate origins and pass
-the challenge's `build_network.mjs --check` and `check_partner.mjs`.
+assistant tries to slip an order in. The fifth is the guard's own site. All five are
+deployed on separate origins and pass the challenge's `build_network.mjs --check` and
+`check_partner.mjs`.
 
 The tests drive the attack through the real runtime and page code with a scripted model.
 We also ran it in Chrome against Gemini 3.5 Flash-Lite: without the guard the cart ended up
@@ -85,7 +93,8 @@ JavaScript, Neuro SAN HOCON, the agentify-website runtime, Playwright, Node test
 Vercel
 
 ## Links
-- Live: https://little-oven-pizza-wh.vercel.app/ (click "See the attack without an AI key", or use your own key)
+- Live: https://withhuman-guard.vercel.app/ (the playground needs no key)
+- Demo site: https://little-oven-pizza-wh.vercel.app/ (click "See the attack without an AI key", or use your own key)
 - Code: https://github.com/BobWithHuman/withhuman-agentic-web
 - Video: (YouTube URL)
 

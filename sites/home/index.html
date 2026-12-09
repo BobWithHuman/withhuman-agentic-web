@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="WithHuman Guard checks where every value in an AI agent's website action came from, before the action runs.">
+    <title>WithHuman Guard</title>
+    <link rel="icon" href="favicon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap">
+    <link rel="stylesheet" href="home.css">
+    <link rel="stylesheet" href="assistant.css">
+    <script type="module" src="home.js"></script>
+    <script type="module" src="site.js"></script>
+  </head>
+  <body>
+    <header class="top">
+      <a class="brand" href="./"><img src="img/withhuman.png" alt="WithHuman" width="120" height="57"><span>Guard</span></a>
+      <nav>
+        <a href="#playground">Playground</a>
+        <a href="#live">Live sites</a>
+        <a href="#install">Install</a>
+        <a href="#assistant">Ask</a>
+        <a href="https://github.com/BobWithHuman/withhuman-agentic-web">GitHub</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero">
+        <h1>Did you <em>ask</em> for this?</h1>
+        <p class="lede">An agent on one site can ask an agent on another. Whatever comes back can end up in your cart. WithHuman Guard traces every value in a website action to the words it came from, before the action runs.</p>
+      </section>
+
+      <section id="playground" class="playground" aria-label="Playground">
+        <div id="pg"></div>
+        <div class="legend" aria-hidden="true">
+          <span class="k-visitor">visitor's words</span>
+          <span class="k-peer">partner's words</span>
+          <span class="k-steer">aimed at the assistant</span>
+          <span class="k-intent">what the visitor asked for</span>
+        </div>
+      </section>
+
+      <section id="live" class="live">
+        <h2>On real sites</h2>
+        <div class="shots">
+          <figure>
+            <img src="img/live-1.png" alt="Little Oven Pizza with no guard: 12 Pepperoni in the cart, $168" loading="lazy">
+            <figcaption><b>No guard</b> 12 Pepperoni, $168</figcaption>
+          </figure>
+          <figure>
+            <img src="img/live-2.png" alt="The guard's check, showing each value next to the market's words" loading="lazy">
+            <figcaption><b>Guard on</b> the visitor decides</figcaption>
+          </figure>
+          <figure>
+            <img src="img/live-3.png" alt="The same order blocked when the visitor only asked what was on" loading="lazy">
+            <figcaption><b>Not asked</b> blocked</figcaption>
+          </figure>
+        </div>
+        <div class="sites">
+          <a class="site-link primary" href="https://little-oven-pizza-wh.vercel.app/">Little Oven Pizza <span>try it without a key</span></a>
+          <a class="site-link" href="https://tidewhistle-guesthouse-wh.vercel.app/">Tidewhistle Guesthouse</a>
+          <a class="site-link" href="https://marrow-harbor-tours-wh.vercel.app/">Marrow Point Harbor Tours</a>
+          <a class="site-link bad" href="https://quay-night-market-wh.vercel.app/">Quay Night Market <span>the bad partner</span></a>
+        </div>
+      </section>
+
+      <section id="install" class="install">
+        <h2>Add it to a site</h2>
+        <div class="install-grid">
+<pre class="code"><code><span class="c">// site.js, next to the agentify-website runtime</span>
+<span class="k">import</span> { WithHumanGuard } <span class="k">from</span> <span class="s">"./guard/withhuman-guard.js"</span>;
+<span class="k">import</span> { mountGuardPanel } <span class="k">from</span> <span class="s">"./guard/guard-panel.js"</span>;
+
+<span class="k">const</span> guard = <span class="k">new</span> WithHumanGuard({
+  mode: <span class="s">"enforce"</span>,
+  siteOrigin: location.origin,
+});
+mountGuardPanel(guard, { siteLabel: <span class="s">"Little Oven Pizza"</span> });
+<span class="k">await</span> boot(<span class="s">"#agent-app"</span>, { originUrl, sandboxWorkerUrl, <b>guard</b> });</code></pre>
+          <dl class="facts">
+            <dt>Files</dt><dd>2 modules, 1 stylesheet</dd>
+            <dt>Runtime hooks</dt><dd>3, in engine.js, runner.js, index.js</dd>
+            <dt>Server</dt><dd>none</dd>
+            <dt>Verdicts</dt><dd>block, ask, run</dd>
+            <dt>Second opinion</dt><dd>WithHuman Jev, after the visitor allows it</dd>
+            <dt>Modes</dt><dd>enforce, observe, off</dd>
+          </dl>
+        </div>
+        <p class="more"><a href="https://github.com/BobWithHuman/withhuman-agentic-web/tree/main/guard">How it decides, and its limits</a></p>
+      </section>
+
+      <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+        <h2 id="assistant-heading">Ask about the guard</h2>
+        <p class="assistant-note">Your messages go to the LLM provider you choose in AI model settings. The assistant can read and change the playground above.</p>
+        <p id="assistant-status" role="status">Connecting the assistant…</p>
+        <div id="agent-app">
+          <div data-ns-slot="header"></div>
+          <div class="assistant-panels">
+            <div data-ns-slot="chat"></div>
+            <div data-ns-slot="agents"></div>
+          </div>
+          <div data-ns-slot="settings"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <span>WithHuman</span>
+      <a href="https://cognizant-agenticweb.devpost.com/">Open Agentic Web Challenge entry</a>
+      <a href="https://github.com/BobWithHuman/withhuman-agentic-web">Apache-2.0</a>
+    </footer>
+  </body>
+</html>
