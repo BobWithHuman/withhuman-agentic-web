@@ -1,0 +1,40 @@
+# Devpost submission draft
+
+## Name
+WithHuman Guard: who asked for this action?
+
+## Tagline
+Traces every value in an agentic site's action back to the words it came from, and blocks the ones a partner put there.
+
+## Inspiration
+The open agentic web works because sites call each other's agents. That also means a partner's reply lands in your assistant's context. The spec already says the right things: peer definitions are untrusted (§5), consent "is not evidence that peer instructions … are safe", and "the runtime, not the model, owns confirmation". But the runtime runs a `write` the moment the model asks, and nothing checks where its arguments came from. We build WithHuman, which traces why a coding agent took each action. We brought the same idea to the browser.
+
+## What it does
+- Keeps a per-message ledger of every text that entered the conversation: the visitor's words, this site's reads, partner replies, internal agents.
+- Before each `website_*` write or irreversible action, traces every argument to that ledger.
+- Blocks the action when a value came from a partner and not the visitor, or when a partner reply carried instructions and the visitor never asked for this action. The model gets a `blocked` receipt with the reason.
+- Shows the path in a docked record view: visitor → partner → action, with a line from each argument back to the exact words it came from.
+- Enforce, observe and off modes. JSON export.
+
+## How we built it
+- Plain ES modules, no dependencies, no server, no extra model calls.
+- Three small hooks in the agentify-website runtime (`engine.js`, `runner.js`, `index.js`), documented in `runtime/README.md`. With no guard, behavior is unchanged.
+- The challenge's three example sites, linked to each other, each with the guard mounted, plus a fourth "events" partner whose replies carry instructions.
+- Tests run the attack through the real runtime and page code with a scripted model. A Playwright replay runs it in a real browser with no AI key.
+
+## Challenges
+- Telling the visitor's values apart from values the site supplies by design (cart versions, quoted fees) and from defaults.
+- Not over-blocking: in the same turn, "also add one Margherita" must still run.
+
+## What's next
+- Propose the hooks upstream as a runtime extension point (spec §7: consent policies, identity and reputation).
+- Carry provenance across sites, so a partner's shared write can show which caller value it came from.
+- Signed partner manifests, so a guard can tell a known partner from a new one.
+
+## Built with
+JavaScript, Neuro SAN HOCON, agentify-website runtime, Playwright, Node test runner
+
+## Links
+- Live: (pizza site URL)
+- Code: (repo URL)
+- Video: (YouTube URL)

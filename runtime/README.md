@@ -166,3 +166,23 @@ nsdeploy plans to move to a runtime built on the neuro-san TS package (nsdeploy 
 That runtime has no `website_*` tools yet. Before a site switches to it, move the edits
 above to it and check that it offers those tools and runs a partner network on the
 caller's model and step limit.
+
+## Guard hooks (WithHuman Guard)
+
+Changed by WithHuman Guard. A page can pass a guard to `boot(root, { guard })`. The engine
+hands it to every runner context as `ctx.guard`, the top site's and each partner's, and
+calls it at four points. With no guard, nothing changes.
+
+| Where | Call | When |
+|---|---|---|
+| `engine.js` `runTurn` | `guard.beginTurn({ turnId, message, history })` / `guard.endTurn({ text })` | Around each visitor message |
+| `runner.js` `dispatchToolCall` | `guard.observe({ kind, origin, label, tool, args, text, isTop })` | Each tool result that enters a model's context: `site`, `peer`, `agent` or `mcp` |
+| `runner.js` remote branch | `guard.observeRequest({ url, label, text, isTop })` | After consent, before a partner network is fetched |
+| `runner.js` website branch | `guard.judge({ action, effect, args, origin, isTop, ref })` → `{ block }` | Before a `website_*` action runs. When `block` is true the action does not run and the model gets `guard.constructor.blockedReceipt(record)` |
+| `runner.js` website branch | `guard.settle(record, receipt)` | After the action ran, was declined or was blocked |
+
+The hooks change no existing behavior: the same checks, consent cards and confirmations
+run in the same order. They only add a place where a site can see, and stop, what the
+model is about to do with values it did not get from the visitor. Spec §5 asks for this:
+peer definitions are untrusted input, "the runtime, not the model, owns confirmation",
+fail closed, and observable execution.

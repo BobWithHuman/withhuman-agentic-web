@@ -49,9 +49,16 @@ export class AssistantMount {
     try {
       // Load the runtime here, so a missing or broken runtime is reported too.
       const { boot } = await import("./runtime/index.js");
+      // WithHuman Guard (see guard/README.md). ?guard=observe|off for the demo.
+      const { WithHumanGuard } = await import("./guard/withhuman-guard.js");
+      const { mountGuardPanel } = await import("./guard/guard-panel.js");
+      const mode = new URLSearchParams(location.search).get("guard") || "enforce";
+      const guard = new WithHumanGuard({ mode, siteOrigin: new URL(siteBase).origin, siteLabel: "Marrow Point Harbor Tours" });
+      mountGuardPanel(guard, { siteLabel: "Marrow Point Harbor Tours", stylesheet: new URL("guard/guard-panel.css", siteBase).href });
       const booted = await boot("#agent-app", {
         originUrl: siteBase,
         sandboxWorkerUrl: new URL("runtime/sandbox-worker.js", siteBase).href,
+        guard,
       });
       AssistantMount.engine = booted.engine;
       AssistantMount.defaultReview = booted.engine.onActionConfirm;

@@ -4,3 +4,5 @@ node_modules/
 dist/
 shots/
 package-lock.json
+dist/
+deploy.json
