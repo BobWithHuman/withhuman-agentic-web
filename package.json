@@ -3,11 +3,21 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test tests/guard.test.mjs && cd sites/pizza && node --test tests/*.test.mjs",
+    "test": "node --test tests/guard.test.mjs tests/add-guard.test.mjs && cd sites/pizza && node --test tests/*.test.mjs",
     "serve": "node scripts/serve-all.mjs",
     "replay": "node scripts/replay.mjs"
   },
   "devDependencies": {
     "playwright-core": "^1.50.0"
-  }
+  },
+  "version": "0.1.0",
+  "bin": {
+    "withhuman-guard": "scripts/add-guard.mjs"
+  },
+  "description": "WithHuman Guard for the agentify-website runtime: traces each value in a website action to its source before it runs.",
+  "license": "Apache-2.0",
+  "files": [
+    "guard/",
+    "scripts/add-guard.mjs"
+  ]
 }

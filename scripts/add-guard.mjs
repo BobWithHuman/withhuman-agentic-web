@@ -1,0 +1,64 @@
+#!/usr/bin/env node
+// Adds WithHuman Guard to a site built with the agentify-website runtime.
+//
+//   npx github:BobWithHuman/withhuman-agentic-web#v0.1.0 path/to/site
+//
+// 1. Applies guard/runtime.patch (the three guard hooks) to path/to/site/runtime.
+// 2. Copies the guard modules into path/to/site/guard.
+// It changes nothing if any hunk does not match, and skips a runtime that already has the hooks.
+import { readFileSync, writeFileSync, existsSync, mkdirSync, copyFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const repo = resolve(here, "..");
+const site = resolve(process.argv[2] || ".");
+const runtime = existsSync(join(site, "runtime", "engine.js")) ? join(site, "runtime") : site;
+if (!existsSync(join(runtime, "engine.js"))) {
+  console.error(`No runtime/engine.js under ${site}. Pass the site folder that holds runtime/.`);
+  process.exit(1);
+}
+
+// A small unified-diff applier: each hunk's old lines must appear once, in order.
+export function applyPatch(patch, read) {
+  const out = new Map();
+  for (const part of patch.split(/^--- a\//m).slice(1)) {
+    const file = part.slice(0, part.indexOf("\n"));
+    let text = out.get(file) ?? read(file);
+    for (const hunk of part.split(/^@@[^\n]*\n/m).slice(1)) {
+      const lines = hunk.replace(/\n$/, "").split("\n").filter(l => !l.startsWith("\\"));
+      const before = lines.filter(l => l[0] === " " || l[0] === "-").map(l => l.slice(1)).join("\n");
+      const after = lines.filter(l => l[0] === " " || l[0] === "+").map(l => l.slice(1)).join("\n");
+      const at = text.indexOf(before);
+      if (at < 0 || text.indexOf(before, at + 1) >= 0) throw new Error(`${file}: a hook's surrounding lines were not found once. This runtime version differs from the one the patch was made for.`);
+      text = text.slice(0, at) + after + text.slice(at + before.length);
+    }
+    out.set(file, text);
+  }
+  return out;
+}
+
+const marker = "Changed by WithHuman Guard";
+if (readFileSync(join(runtime, "runner.js"), "utf8").includes(marker)) {
+  console.log(`${runtime}: hooks already there.`);
+} else {
+  const patch = readFileSync(join(repo, "guard", "runtime.patch"), "utf8").replace(/^\+\+\+ [^\n]*\n/gm, "");
+  let files;
+  try { files = applyPatch(patch, f => readFileSync(join(runtime, f), "utf8")); }
+  catch (e) { console.error(e.message); process.exit(1); }
+  for (const [f, text] of files) writeFileSync(join(runtime, f), text);
+  console.log(`${runtime}: added the guard hooks to ${[...files.keys()].join(", ")}.`);
+}
+
+const dest = join(site, "guard");
+mkdirSync(dest, { recursive: true });
+for (const f of ["withhuman-guard.js", "guard-panel.js", "guard-panel.css", "withhuman.png"]) copyFileSync(join(repo, "guard", f), join(dest, f));
+console.log(`${dest}: copied the guard modules.
+
+Then, in the script that boots the runtime:
+
+  import { WithHumanGuard } from "./guard/withhuman-guard.js";
+  import { mountGuardPanel } from "./guard/guard-panel.js";
+  const guard = new WithHumanGuard({ mode: "enforce", siteOrigin: location.origin });
+  mountGuardPanel(guard, { siteLabel: document.title });
+  await boot("#agent-app", { originUrl, sandboxWorkerUrl, guard });`);

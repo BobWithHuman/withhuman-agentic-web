@@ -1,0 +1,128 @@
+--- a/index.js
++++ b/index.js
+@@ -58,6 +58,7 @@
+     byokKey: opts.byokKey || tabSetup.key,
+     routerOverride: opts.router || tabSetup.router,
+     modelOverride: opts.model || tabSetup.model,
++    guard: opts.guard,
+   });
+   // Select the agent loop: ?runner=langchain drives the LLM via LangChain.js
+   // (neuro-san-web owns the loop). 'langgraph' kept as an alias for older links.
+--- a/engine.js
++++ b/engine.js
+@@ -1,4 +1,5 @@
+ // Changed by agentic-web. See README.md in this folder for what changed.
++// Changed by WithHuman Guard: passes opts.guard to every runner context (see README.md, "Guard hooks").
+ // engine.js — top-level orchestration: load a published network from an origin,
+ // compile it (HOCON -> filter chain -> validate -> AgentNetwork), and run it. Owns
+ // the intrinsics (LLM client, sandbox, trace) and implements resolveRemote, the
+@@ -110,6 +111,7 @@
+ 
+ export class Engine {
+   constructor({ originUrl, trace, sandboxWorkerUrl, byokKey, routerOverride } = {}) {
++    this.guard = (arguments[0] && arguments[0].guard) || null;
+     this.originUrl = (originUrl || (typeof location !== "undefined" ? location.origin : "")).replace(/\/$/, "");
+     this.trace = trace || new TraceBus();
+     this.sandboxWorkerUrl = sandboxWorkerUrl || "/runtime/sandbox-worker.js";
+@@ -392,6 +394,7 @@
+       resolveMcp: (ref, parentSpan) => self.resolveMcp(ref, parentSpan, slyData, manifest),
+       resolveLink: (ref, parentSpan) => self.resolveLink(ref, network, base, parentSpan),
+       requestConsent: (info) => self.requestConsent(info, composition),
++      guard: self.guard,
+       confirmWebsiteActions: (items) => self.onActionConfirm(items),
+       // LangChain.js AgentRunner intrinsic (neuro-san-web owns the loop)
+       // The bundled LangChain runner expects an HTTP OpenAI-compatible endpoint.
+@@ -564,6 +567,7 @@
+         },
+       });
+       const message = interactionMessage(userText, interaction);
++      this.guard?.beginTurn({ turnId: runSpan, message, history: this.history });
+       const result = await runAgent(ctx, this.top.network.findFrontMan(), message, runSpan, ctx_chain(ctx, this.top));
+       _turnControl?.close();
+       result.turnId = runSpan;
+@@ -576,9 +580,11 @@
+       this.history.push({ role: "assistant", content: result.text + (result.presentation ? `\n\nCRUSE presentation turn: ${runSpan}\n\`\`\`cruse-ui\n${JSON.stringify(result.presentation)}\n\`\`\`` : "") });
+       if (this.history.length > 24) this.history = this.history.slice(-24); // bound tokens
+       this.trace.end(runSpan, { answerPreview: result.text.slice(0, 300) });
++      this.guard?.endTurn({ text: result.text });
+       return result;
+     } catch (err) {
+       _turnControl?.close();
++      this.guard?.endTurn({ text: String(err?.message || err) });
+       this.trace.fail(runSpan, err);
+       throw err;
+     }
+--- a/runner.js
++++ b/runner.js
+@@ -1,5 +1,6 @@
+ // runner.js — the AgentRunner intrinsic.
+ // Changed by agentic-web. See README.md in this folder for what changed.
++// Changed by WithHuman Guard: guard hooks in dispatchToolCall (see README.md, "Guard hooks").
+ //
+ // Two interchangeable implementations of one agent's LLM tool-calling loop:
+ //   * runAgentManual   — a dependency-free reference loop (default).
+@@ -358,7 +359,27 @@
+   return results;
+ }
+ 
++// Guard hook: every tool result that enters a model's context is shown to ctx.guard,
++// labeled by where it came from. Website actions are judged before they run (below).
+ export async function dispatchToolCall(ctx, entry, args, parentSpan, chain) {
++  const result = await dispatchToolCallInner(ctx, entry, args, parentSpan, chain);
++  const guard = ctx.guard;
++  if (guard && entry && entry.kind !== "presentation" && entry.kind !== "link" && entry.kind !== "website") {
++    const remote = entry.kind === "remote";
++    guard.observe({
++      kind: remote ? "peer" : entry.kind === "agent" ? "agent" : entry.kind === "mcp" ? "mcp" : "site",
++      origin: remote ? entry.url : ctx.baseOrigin,
++      label: remote ? (entry.label || hostOfUrl(entry.url)) : (entry.ref || entry.name || entry.kind),
++      tool: entry.ref || entry.url || entry.kind,
++      args,
++      text: result,
++      isTop: ctx.isTop,
++    });
++  }
++  return result;
++}
++
++async function dispatchToolCallInner(ctx, entry, args, parentSpan, chain) {
+   const { trace } = ctx;
+ 
+   if (entry.kind === "presentation") {
+@@ -385,11 +406,27 @@
+       throw new Error("Website action is not callable by this agent.");
+     }
+     const plan = ctx.actions.prepare({ kind: "action", action: entry.ref, arguments: args });
++    // Guard hook: trace each argument to its source before anything runs.
++    const judged = await ctx.guard?.judge({ action: registered.name, effect: registered.effect, args, origin: ctx.baseOrigin, isTop: ctx.isTop, ref: entry.ref });
++    if (judged?.block) {
++      const blocked = ctx.guard.constructor.blockedReceipt(judged);
++      ctx.guard.settle(judged, blocked);
++      trace.note("guard_block", { parent: parentSpan, origin: ctx.displayOrigin, action: registered.name, reasons: judged.reasons });
++      return blocked;
++    }
++    if (judged?.review && !(await ctx.guard.review(judged))) {
++      const declined = ctx.guard.constructor.declinedReceipt(judged);
++      ctx.guard.settle(judged, declined);
++      return declined;
++    }
+     // A partner's write is confirmed in the partner's own window, not on this page.
+     const confirm = registered.effect === "irreversible" && ctx.isTop
+       ? ctx.confirmWebsiteActions : async () => true;
+     const receipts = await ctx.actions.execute(plan, confirm, crypto.randomUUID());
+-    return receipts?.[0] || { action: entry.ref, status: "cancelled", message: "Customer declined; nothing was submitted." };
++    const receipt = receipts?.[0] || { action: entry.ref, status: "cancelled", message: "Customer declined; nothing was submitted." };
++    ctx.guard?.settle(judged, receipt);
++    if (ctx.guard && registered.effect === "read") ctx.guard.observe({ kind: "site", origin: ctx.baseOrigin, label: registered.name, tool: entry.ref, args, text: receipt, isTop: ctx.isTop });
++    return receipt;
+   }
+ 
+   if (entry.kind === "agent") {
+@@ -484,6 +521,7 @@
+         return `The user declined to contact ${host}. Proceed without it and note that to the user.`;
+       }
+     }
++    ctx.guard?.observeRequest({ url: entry.url, label: entry.label || host, text: requestText, isTop: ctx.isTop });
+     // Approved — only now fetch-and-run the peer network.
+     let session;
+     try {

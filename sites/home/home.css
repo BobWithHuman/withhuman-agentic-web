@@ -155,3 +155,6 @@ h2 { margin: 0 0 20px; font: 400 44px/1 var(--serif); letter-spacing: -.01em; }
   .shots, .install-grid { grid-template-columns: 1fr; }
   .top nav { display: none; }
 }
+
+.install-steps { display: grid; gap: 12px; min-width: 0; }
+.code.cmd { padding-top: 14px; padding-bottom: 14px; }

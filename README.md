@@ -44,6 +44,30 @@ address to see the same request with no guard.
 |---|---|---|---|
 | ![](docs/img/1-unguarded-cart.png) | ![](docs/img/2-check.png) | ![](docs/img/3-record.png) | ![](docs/img/4-blocked.png) |
 
+## Add it to your site
+
+In the folder of a site built with the challenge's agentify-website runtime:
+
+```sh
+npx github:BobWithHuman/withhuman-agentic-web#v0.1.0 .
+```
+
+This adds the three guard hooks to `runtime/engine.js`, `runtime/runner.js` and
+`runtime/index.js` from [`guard/runtime.patch`](guard/runtime.patch), and copies the guard
+modules into `guard/`. If your runtime's lines differ from the version the patch was made
+for, it stops and changes nothing. Then pass a guard to `boot`:
+
+```js
+import { WithHumanGuard } from "./guard/withhuman-guard.js";
+import { mountGuardPanel } from "./guard/guard-panel.js";
+
+const guard = new WithHumanGuard({ mode: "enforce", siteOrigin: location.origin });
+mountGuardPanel(guard, { siteLabel: document.title });
+await boot("#agent-app", { originUrl, sandboxWorkerUrl, guard });
+```
+
+See [guard/README.md](guard/README.md) for how it decides, the modes and its limits.
+
 ## What happens in the demo
 
 1. The visitor asks the pizza assistant to sort out pizza for a group going to the night
