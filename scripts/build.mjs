@@ -57,5 +57,15 @@ for (const site of Object.keys(LOCAL)) {
   }
   const hocon = path.join(out, `${NETWORK[site]}.hocon`);
   execFileSync(process.execPath, [path.join(repo, "upstream/skills/agentify-website/scripts/build_network.mjs"), hocon, "--manifest", path.join(out, "agent-manifest.json"), "--runtime", path.join(out, "runtime")], { stdio: ["ignore", "ignore", "inherit"] });
+  // Static host headers (Vercel): CORS on the public agent files, CSP on the sandbox worker.
+  const cors = [{ key: "Access-Control-Allow-Origin", value: "*" }, { key: "Cache-Control", value: "no-cache" }];
+  const pub = ["/agent-manifest.json", "/links.json", "/agent-mcp.json", `/${NETWORK[site]}.network.json`, "/.well-known/:file*"];
+  await writeFile(path.join(out, "vercel.json"), JSON.stringify({
+    cleanUrls: false,
+    headers: [
+      ...pub.map(source => ({ source, headers: cors })),
+      { source: "/runtime/sandbox-worker.js", headers: [{ key: "Content-Security-Policy", value: "default-src 'none'; script-src blob:; connect-src 'none'; worker-src 'none'" }] },
+    ],
+  }, null, 2));
   console.log(`${site.padEnd(11)} ${config[site]}  -> dist/${site}`);
 }
