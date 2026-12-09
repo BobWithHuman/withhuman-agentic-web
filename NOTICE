@@ -1,0 +1,9 @@
+WithHuman Guard for the Open Agentic Web
+Copyright 2026 WithHuman
+
+This repository includes code from cognizant-ai-labs/agentic-web
+(https://github.com/cognizant-ai-labs/agentic-web), Apache License 2.0:
+- runtime/ (the agentify-website browser runtime, itself from cognizant-ai-lab/nsdeploy),
+  with the guard hooks described in runtime/README.md
+- sites/pizza, sites/guesthouse, sites/harbor (the challenge's example sites),
+  linked to sites/market and with the guard mounted

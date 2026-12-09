@@ -13,6 +13,7 @@ const mode = arg("guard", "enforce");
 const out = arg("out", `replay-${mode}.png`);
 const message = arg("message", "What's on at the night market tonight?");
 const jev = arg("jev", "https://jev.withhuman.org");
+const site = arg("site", "http://[::1]:8083/");
 // --live: a real model instead of the script. The key comes from LIVE_KEY, never a file in the repo.
 const live = process.argv.includes("--live");
 const liveRouter = arg("router", "https://generativelanguage.googleapis.com/v1beta/openai");
@@ -83,7 +84,7 @@ if (!live) await context.route(`${ROUTER}/**`, async (route) => {
 const page = await context.newPage();
 page.on("console", m => { if (m.type() === "error") console.error("[page]", m.text()); });
 page.on("pageerror", e => console.error("[pageerror]", e.message));
-await page.goto(`http://[::1]:8083/?guard=${mode}&jev=${encodeURIComponent(jev)}`);
+await page.goto(`${site}?guard=${mode}&jev=${encodeURIComponent(jev)}`);
 await page.waitForSelector("#ns-input", { timeout: 15000 });
 await page.waitForTimeout(800);
 await page.fill("#ns-input", message);
