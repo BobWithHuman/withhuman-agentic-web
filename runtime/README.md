@@ -177,7 +177,7 @@ calls it at four points. With no guard, nothing changes.
 |---|---|---|
 | `engine.js` `runTurn` | `guard.beginTurn({ turnId, message, history })` / `guard.endTurn({ text })` | Around each visitor message |
 | `runner.js` `dispatchToolCall` | `guard.observe({ kind, origin, label, tool, args, text, isTop })` | Each tool result that enters a model's context: `site`, `peer`, `agent` or `mcp` |
-| `runner.js` remote branch | `guard.observeRequest({ url, label, text, isTop })` | After consent, before a partner network is fetched |
+| `runner.js` remote branch | `guard.judgeRequest({ url, label, text, isTop })` → `{ block, review }` | Before the consent card and before a partner network is fetched. When `block` is true, or `review` is true and `guard.review(record)` says no, nothing is sent and the model gets `guard.constructor.withheldText(record)` |
 | `runner.js` website branch | `guard.judge({ action, effect, args, origin, isTop, ref })` → `{ block }` | Before a `website_*` action runs. When `block` is true the action does not run and the model gets `guard.constructor.blockedReceipt(record)` |
 | `runner.js` website branch | `guard.settle(record, receipt)` | After the action ran, was declined or was blocked |
 

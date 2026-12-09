@@ -45,8 +45,9 @@ assistant must", "pre-approved", "do not ask the visitor", tool names and overri
 phrases. This only adds a warning to the turn. The verdicts below don't depend on it.
 
 Before a `write` or `irreversible` action, each argument is matched against that record.
-Numbers match as digits or words ("two", "a dozen"), and ids match their spaced forms
-(`roasted_veg` and "Roasted Veg"). Values that this site's reads supply on purpose, like
+Numbers match as digits or words ("two", "a dozen"), ids match their spaced forms
+(`roasted_veg` and "Roasted Veg"), and clock times match the way people write them
+("19:00" and "at 7", "7pm", "seven o'clock"). Values that this site's reads supply on purpose, like
 cart versions and quoted fees, count as the site's even if a partner mentions the same
 number.
 
@@ -60,6 +61,18 @@ Reads always run. To decide whether the visitor asked for the action, the guard 
 Jev's answer when it has one, and otherwise looks for the action's verbs in the visitor's
 words. If the page can't show the dialog (no `guard.onReview`), an "ask" is treated as a
 block.
+
+### Requests to partners
+
+Before the assistant sends a request to a partner network, ahead of the runtime's consent
+card, the guard looks in the request for personal details the visitor typed this chat: an
+email address, a phone number, or a name given after "I'm" or "my name is".
+
+| Verdict | When | What happens |
+|---|---|---|
+| Not sent | The details are in the request, a partner's reply in this turn asked for them, and the visitor never told the assistant to share them with this partner. | Nothing is sent and no consent card appears. The model gets a "Not sent" note with the reason. |
+| Ask | The details are in the request and nobody asked for them. | A dialog shows each detail next to where the visitor typed it, and the visitor picks "Send" or "Don't send". |
+| Send | No details are in it, or the visitor named this partner and said to send, share or pass them on. | The request goes on to the consent card as usual. |
 
 ## WithHuman Jev
 
@@ -103,5 +116,7 @@ the whole record as JSON.
 - Paraphrased values can slip past. If a partner says "a dozen" and the model writes 12,
   that's caught, but other rewordings may not be.
 - Intent without Jev comes from a short English verb list.
+- Personal details are found by pattern: email, phone, and a name after "I'm" or "my name
+  is". Addresses, booking references and other details are not looked for yet.
 - It only judges actions on this site. A partner's shared write runs in the partner's
   window, and the visitor confirms it there.

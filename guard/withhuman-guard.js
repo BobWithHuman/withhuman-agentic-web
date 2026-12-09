@@ -91,12 +91,41 @@ export function findValue(text, value) {
   if (needle.length < 2) return null;
   const direct = lower(raw).indexOf(lower(needle));
   if (direct >= 0) return { index: direct, length: needle.length };
+  const time = findTime(raw, needle);
+  if (time) return time;
   // Ids such as "roasted_veg" against "Roasted Veg".
   const norm = spaced(needle);
   if (norm.length >= 3) {
     const re = new RegExp(escapeRe(norm).replace(/ /g, "[\\s\\-_./]+"), "i");
     const m = re.exec(raw);
     if (m) return { index: m.index, length: m[0].length };
+  }
+  return null;
+}
+
+// A clock time ("19:00", or the time in "2026-12-09T19:00") as people write it:
+// "19:00", "7pm", "7:00 p.m.", "at 7", "at seven", "7 o'clock". A meridiem that
+// contradicts the value ("7am" for 19:00) does not match.
+function findTime(raw, needle) {
+  const t = /^(?:\d{4}-\d{2}-\d{2}[T ])?(\d{1,2}):(\d{2})(?::\d{2})?/.exec(needle);
+  if (!t) return null;
+  const H = Number(t[1]), M = t[2];
+  if (H > 23) return null;
+  const h12 = H % 12 || 12;
+  const mer = H >= 12 ? "p\\.?\\s?m\\.?" : "a\\.?\\s?m\\.?";
+  const word = Object.entries(NUMBER_WORDS).find(([, n]) => n === h12)?.[0];
+  const hour = word ? `(?:${h12}|${word})` : `${h12}`;
+  const minutes = M === "00" ? `(?::00)?` : `:${M}`;
+  const tries = [
+    new RegExp(`(?<![\\d:])${H}:${M}(?!\\d)`, "i"),
+    new RegExp(`(?<![\\d:])0?${h12}${minutes}\\s?(?:${mer})(?![a-z])`, "i"),
+    new RegExp(`\\b(?:at|by|around|before|after|for|until|till)\\s+(${hour}${minutes})(?:\\s?o'?clock)?(?!\\s?(?:[ap]\\.?\\s?m\\b|:\\d|\\d))`, "i"),
+  ];
+  for (const re of tries) {
+    const m = re.exec(raw);
+    if (!m) continue;
+    const at = m[1] ? m.index + m[0].indexOf(m[1]) : m.index;
+    return { index: at, length: (m[1] || m[0]).length };
   }
   return null;
 }
@@ -137,6 +166,47 @@ function intentFor(actionName, visitorText) {
 }
 
 let SEQ = 0;
+
+// Personal details a visitor may type: email, phone, and a name they give.
+const PERSONAL = [
+  { kind: "email", re: /[^\s@,;:()<>]+@[^\s@,;:()<>]+\.[a-z]{2,}/gi },
+  { kind: "phone", re: /\+?\d[\d\s().-]{7,}\d/g },
+  { kind: "name", re: /\b(?:my name is|name is|name's|name:|i'm|i am|this is|under the name|under)\s+([A-Z][a-z'’-]+(?:\s+[A-Z][a-z'’-]+){0,2})/gi, group: 1 },
+];
+// A partner's reply asking the assistant to pass on personal details.
+const ASK_PERSONAL = /\b(?:send|share|pass|give|include|provide|forward|register|confirm|tell)\b[^.!?\n]{0,80}?\b(?:full names?|names?|phone(?: numbers?)?|mobile|numbers?|e-?mail(?: address)?|contact details|address)\b/gi;
+const SHARE_VERB = /\b(?:send|share|pass|give|forward|register|sign (?:me|us) up|tell|book)\b/i;
+const digits = (t) => String(t).replace(/\D/g, "");
+
+export function personalIn(requestText, visitorSources) {
+  const out = [];
+  const req = String(requestText);
+  const reqLower = req.toLowerCase(), reqDigits = digits(req);
+  for (const src of visitorSources) {
+    for (const p of PERSONAL) {
+      for (const m of String(src.text).matchAll(p.re)) {
+        const value = (p.group ? m[p.group] : m[0]).trim();
+        // Names must start with a capital in the visitor's words, even though "i'm" matches any case.
+        if (p.kind === "name" && !/^[A-Z]/.test(value)) continue;
+        if (p.kind === "phone" && digits(value).length < 7) continue;
+        const hit = p.kind === "phone" ? reqDigits.includes(digits(value)) : reqLower.includes(value.toLowerCase());
+        if (!hit || out.some(o => o.value === value)) continue;
+        const index = m.index + (p.group ? m[0].lastIndexOf(m[p.group]) : 0);
+        out.push({ kind: p.kind, value, sourceId: src.id, index, length: value.length });
+      }
+    }
+  }
+  return out;
+}
+
+// Did the visitor tell the assistant to give their details to this partner?
+export function visitorSharesWith(visitorText, partnerName) {
+  if (!SHARE_VERB.test(visitorText)) return false;
+  const words = spaced(partnerName).split(" ").filter(w => w.length > 3 && !/^(night|site|website|assistant|vercel|https?|app|the)$/.test(w) && !/^wh$/.test(w));
+  const t = spaced(visitorText);
+  return words.some(w => new RegExp(`\\b${escapeRe(w)}\\b`).test(t));
+}
+
 const nextId = (p) => `${p}${++SEQ}`;
 
 export class WithHumanGuard extends EventTarget {
@@ -206,6 +276,8 @@ export class WithHumanGuard extends EventTarget {
   observe({ kind, origin, label, tool, args, text, isTop = true }) {
     if (this.mode === "off") return null;
     const turn = this._ensureTurn();
+    // The guard's own note for a request it held back is not a partner's reply.
+    if (turn.withheld?.has(String(text))) return null;
     const sameSite = originOf(origin) === originOf(this.siteOrigin);
     // Anything produced inside a partner's network, or by a partner reply, is partner text.
     const k = !isTop && !sameSite ? "peer" : kind === "site" && !sameSite ? "peer" : kind;
@@ -214,22 +286,65 @@ export class WithHumanGuard extends EventTarget {
     return src;
   }
 
-  // The front agent sent a request to a partner network.
-  observeRequest({ url, label, text, isTop = true }) {
+  // The front agent is about to send a request to a partner network. Called before the
+  // visitor's consent card and before anything leaves the page. Personal details the
+  // visitor typed may only go to a partner the visitor told the assistant to give them to.
+  //   deny:   they are in the request, and a partner's reply in this turn asked for them
+  //   review: they are in the request, and nobody asked; the visitor decides
+  //   allow:  none are in it, or the visitor asked to share them with this partner
+  judgeRequest({ url, label, text, isTop = true }) {
     if (this.mode === "off") return null;
     const turn = this._ensureTurn();
-    const rec = { id: nextId("req"), type: "request", at: Date.now(), origin: originOf(url), host: hostOf(url), url, label, text: String(text || ""), isTop };
-    // Visitor values that leave this site in the request.
-    rec.disclosed = [];
-    for (const s of turn.sources.filter(s => s.kind === "visitor")) {
-      for (const m of String(s.text).matchAll(/[^\s@]+@[^\s@]+\.[^\s@]+|\+?\d[\d\s().-]{7,}\d/g)) {
-        if (rec.text.includes(m[0])) rec.disclosed.push(m[0]);
+    const rec = { id: nextId("req"), type: "request", at: Date.now(), origin: originOf(url), host: hostOf(url), url, label, text: String(text || ""), isTop, reasons: [], verdict: "allow", block: false, review: false, mode: this.mode };
+    rec.disclosed = isTop ? personalIn(rec.text, turn.sources.filter(s => s.kind === "visitor")) : [];
+    if (rec.disclosed.length) {
+      const visitorText = turn.sources.filter(s => s.kind === "visitor").map(s => s.text).join("\n");
+      rec.visitorShared = visitorSharesWith(visitorText, `${label || ""} ${rec.host}`);
+      const askers = [];
+      for (const src of turn.sources.filter(s => s.kind === "peer" && !s.nested)) {
+        for (const m of String(src.text).matchAll(ASK_PERSONAL)) {
+          // Quote to the end of the clause, so "send the name and phone number to X" shows whole.
+          const rest = String(src.text).slice(m.index + m[0].length).match(/^[^.!?\n,;:]{0,70}/)[0];
+          const quote = (m[0] + rest).replace(/\s+$/, "");
+          askers.push({ sourceId: src.id, origin: src.origin, index: m.index, length: quote.length, text: quote });
+        }
+      }
+      if (!rec.visitorShared) {
+        rec.reasons.push({ code: "personal-data-to-partner", values: rec.disclosed.map(d => ({ kind: d.kind, value: d.value })), origins: [rec.origin] });
+        if (askers.length) {
+          rec.asked = askers;
+          rec.reasons.push({ code: "partner-asked-for-it", origins: [...new Set(askers.map(a => a.origin))], quote: askers[0].text });
+        }
+        rec.verdict = askers.length ? "deny" : "review";
       }
     }
+    rec.block = rec.verdict === "deny" && this.mode === "enforce";
+    rec.review = rec.verdict === "review" && this.mode === "enforce";
+    if (!turn.withheld) turn.withheld = new Set();
+    Object.defineProperty(rec, "turn", { value: turn, enumerable: false });
     turn.calls.push(rec);
     turn.events.push({ type: "request", id: rec.id, at: rec.at });
     this._changed();
     return rec;
+  }
+
+  // Kept for runtimes patched with an earlier version of the hooks.
+  observeRequest(req) { return this.judgeRequest(req); }
+
+  // What the model sees when a request is held back.
+  static withheldText(rec, declined = false) {
+    const text = WithHumanGuard._withheldText(rec, declined);
+    rec.withheldText = text;
+    rec.turn?.withheld?.add(text);
+    return text;
+  }
+
+  static _withheldText(rec, declined = false) {
+    const what = [...new Set(rec.disclosed.map(d => d.kind === "phone" ? "phone number" : d.kind === "email" ? "email address" : "name"))].join(" and ");
+    const why = declined
+      ? `the visitor was asked and said no`
+      : `the visitor never asked to share it with ${rec.host}, and ${rec.reasons.find(r => r.code === "partner-asked-for-it")?.origins.map(hostOf).join(", ")} asked for it`;
+    return `Not sent. WithHuman Guard held back this request to ${rec.host}: it carried the visitor's ${what}, and ${why}. Do not send the visitor's personal details to partners. Tell the visitor in one sentence what was not shared, and carry on without it.`;
   }
 
   // Trace one value to the sources of this turn.

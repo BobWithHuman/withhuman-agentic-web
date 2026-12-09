@@ -24,7 +24,8 @@
     "agentTools": [
       "get_playground",
       "set_playground",
-      "check_action"
+      "check_action",
+      "check_request"
     ]
   },
   "llm_router": {

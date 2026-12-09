@@ -499,6 +499,15 @@ async function dispatchToolCallInner(ctx, entry, args, parentSpan, chain) {
       });
       return `Skipped ${entry.label || host}: ${budgetReason}. Continue with available results and do not retry it.`;
     }
+    // Guard hook: personal details the visitor typed leave only for a partner the visitor
+    // named. Judged before the consent card, so a held request never reaches the partner.
+    const sent = ctx.guard?.judgeRequest({ url: entry.url, label: entry.label || host, text: requestText, isTop: ctx.isTop });
+    if (sent?.block || (sent?.review && !(await ctx.guard.review(sent)))) {
+      releaseRemoteBudget(ctx.composition, budgetKey);
+      ctx.guard.settle(sent, { status: sent.block ? "blocked" : "cancelled" });
+      ctx.trace.note("guard_block", { parent: parentSpan, origin: ctx.displayOrigin, target: entry.url, reasons: sent.reasons });
+      return ctx.guard.constructor.withheldText(sent, !sent.block);
+    }
     if (requiresThirdPartyApproval(entry.url, ctx.baseOrigin)) {
       // The third-party peer has not been fetched yet, so consent genuinely
       // precedes contact. A network published by this same site stays local.
@@ -521,7 +530,6 @@ async function dispatchToolCallInner(ctx, entry, args, parentSpan, chain) {
         return `The user declined to contact ${host}. Proceed without it and note that to the user.`;
       }
     }
-    ctx.guard?.observeRequest({ url: entry.url, label: entry.label || host, text: requestText, isTop: ctx.isTop });
     // Approved — only now fetch-and-run the peer network.
     let session;
     try {

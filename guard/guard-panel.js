@@ -91,7 +91,7 @@ export function mountGuardPanel(guard, { siteLabel = "", stylesheet, open = true
   function render() {
     for (const b of segs.children) b.classList.toggle("is-on", b.dataset.mode === guard.mode);
     panel.dataset.mode = guard.mode;
-    const actions = guard.turns.flatMap(t => t.calls.filter(c => c.type === "action"));
+    const actions = guard.turns.flatMap(t => t.calls.filter(c => c.type === "action" || (c.type === "request" && c.verdict !== "allow")));
     const blocked = actions.filter(a => a.verdict === "deny").length;
     const asked = actions.filter(a => a.verdict === "review").length;
     const partners = new Set(guard.turns.flatMap(t => t.sources.filter(s => s.kind === "peer" && !s.nested).map(s => s.host)));
@@ -133,9 +133,13 @@ export function mountGuardPanel(guard, { siteLabel = "", stylesheet, open = true
       }
     }
     for (const s of turn.sources) for (const h of s.injection?.hits || []) addMark(s.id, { index: h.index, length: h.length, cls: "wg-m-inject", key: `${s.id}:inj` });
+    for (const req of turn.calls.filter(c => c.type === "request" && c.verdict !== "allow")) {
+      for (const d of req.disclosed) addMark(d.sourceId, { index: d.index, length: d.length, cls: "wg-m-visitor", key: `${req.id}:${d.value}` });
+      for (const a of req.asked || []) addMark(a.sourceId, { index: a.index, length: a.length, cls: "wg-m-inject", key: `${req.id}:ask` });
+    }
 
     const sourceById = new Map(turn.sources.map(s => [s.id, s]));
-    const reqs = turn.calls.filter(c => c.type === "request");
+    const reqs = turn.calls.filter(c => c.type === "request" && c.verdict === "allow");
     const used = new Set();
     for (const ev of turn.events) {
       if (ev.type === "source") {
@@ -149,6 +153,9 @@ export function mountGuardPanel(guard, { siteLabel = "", stylesheet, open = true
         } else if (s.kind === "site") track.append(readNode(s, marks.get(s.id) || []));
         else if (s.kind === "agent" || s.kind === "mcp") track.append(readNode(s, marks.get(s.id) || [], s.kind));
         used.add(s.id);
+      } else if (ev.type === "request") {
+        const req = turn.calls.find(c => c.id === ev.id);
+        if (req && req.verdict !== "allow") track.append(requestNode(req));
       } else if (ev.type === "action") {
         const call = turn.calls.find(c => c.id === ev.id);
         if (call && call.effect !== "read") track.append(actionNode(call));
@@ -221,6 +228,29 @@ export function mountGuardPanel(guard, { siteLabel = "", stylesheet, open = true
       expandable(s.id, sourceText(s), spans, 240));
   }
 
+  // A request to a partner that carried the visitor's personal details.
+  function requestNode(req) {
+    const cls = req.verdict === "deny" ? (req.block ? "is-deny" : "is-flag") : req.review ? "is-review" : "is-flag";
+    const tag = req.verdict === "deny" ? (req.block ? "not sent" : "would hold")
+      : !req.review ? "would ask" : req.decision === "asking" ? "asking visitor" : req.decision === "approved" ? "visitor approved" : "visitor declined";
+    const chips = el("div", { class: "wg-args" });
+    for (const d of req.disclosed) {
+      const key = `${req.id}:${d.value}`;
+      chips.append(el("span", { class: "wg-arg wg-from-visitor", "data-key": key, tabindex: "0",
+        onmouseenter: () => hover(key, true), onmouseleave: () => hover(key, false), onfocus: () => hover(key, true), onblur: () => hover(key, false) },
+        el("span", { class: "wg-arg-k", text: d.kind }), el("span", { class: "wg-arg-v", text: d.value }), el("span", { class: "wg-arg-src", text: "visitor" })));
+    }
+    const reasons = el("ul", { class: "wg-reasons" });
+    for (const r of req.reasons) {
+      if (r.code === "personal-data-to-partner") reasons.append(el("li", {}, el("code", { text: "to" }), el("span", { text: "visitor never said to share" }), el("span", { class: "wg-host", text: req.host })));
+      else if (r.code === "partner-asked-for-it") reasons.append(el("li", { "data-key": `${req.id}:ask`, onmouseenter: () => hover(`${req.id}:ask`, true), onmouseleave: () => hover(`${req.id}:ask`, false) }, el("code", { text: "asked" }), el("span", { text: `"${short(r.quote, 64)}"` }), el("span", { class: "wg-host", text: r.origins.map(hostOf).join(", ") })));
+    }
+    return el("div", { class: `wg-node wg-action wg-send ${cls}`, "data-call": req.id },
+      el("div", { class: "wg-node-head" }, el("span", { class: "wg-kind", text: "send" }), el("span", { class: "wg-name", text: req.host }), el("span", { class: "wg-verdict", text: tag })),
+      el("div", { class: "wg-req" }, el("span", { class: "wg-arrow", text: "→" }), el("span", { class: "wg-req-text", text: short(req.text, 140) })),
+      chips, reasons);
+  }
+
   function readNode(s, spans, kind = "read") {
     const name = String(s.label || s.tool || "").replace(/^.*#/, "");
     const node = el("div", { class: "wg-node wg-read", "data-source": s.id },
@@ -289,7 +319,7 @@ export function mountGuardPanel(guard, { siteLabel = "", stylesheet, open = true
 
   // The check the visitor sees when they handed over an action but a partner chose its
   // values: each value with the words it came from, Jev's reading, and two answers.
-  guard.onReview = (call) => new Promise((resolve) => {
+  guard.onReview = (call) => call.type === "request" ? sendCheck(call) : new Promise((resolve) => {
     const peerValues = call.values.filter(v => v.from === "peer" || v.from === "model" || v.from === "agent");
     const hosts = [...new Set(call.reasons.flatMap(r => r.origins || []))].map(hostOf);
     const turn = guard.turns.find(t => t.calls.includes(call));
@@ -327,6 +357,39 @@ export function mountGuardPanel(guard, { siteLabel = "", stylesheet, open = true
     stopBtn.focus();
     if (!state.open) toggle(true);
   });
+
+  // The visitor's personal details are in a request nobody asked for: send it or not.
+  function sendCheck(req) {
+    return new Promise((resolve) => {
+      const turn = guard.turns.find(t => t.calls.includes(req));
+      const rows = el("div", { class: "wg-rv-rows" });
+      for (const d of req.disclosed) {
+        const src = turn?.sources.find(s2 => s2.id === d.sourceId);
+        const text = src ? sourceText(src) : "";
+        const c = clipRange(text, d.index - 50, d.index + d.length + 50, d.index, d.index + d.length);
+        rows.append(el("div", { class: "wg-rv-row wg-from-visitor" },
+          el("div", { class: "wg-rv-val" }, el("span", { class: "wg-arg-k", text: d.kind }), el("span", { class: "wg-arg-v", text: d.value }), el("span", { class: "wg-arg-src", text: "you typed it" })),
+          src ? el("div", { class: "wg-rv-quote" }, c.lead ? "…" : "", marked(text.slice(c.s, c.e), [{ index: d.index - c.s, length: d.length, cls: "wg-m-visitor", key: "rv" }]), c.trail ? "…" : "") : null));
+      }
+      const sendBtn = el("button", { type: "button", class: "wg-rv-btn", text: "Send" });
+      const stopBtn = el("button", { type: "button", class: "wg-rv-btn is-primary", text: "Don't send" });
+      const card = el("div", { class: "wg-rv-card", role: "dialog", "aria-modal": "true", "aria-labelledby": "wg-sd-title" },
+        el("div", { class: "wg-rv-head" }, logo(), el("span", { class: "wg-kind", text: "send" }), el("strong", { id: "wg-sd-title", class: "wg-name", text: `Send your details to ${req.host}?` })),
+        el("div", { class: "wg-req" }, el("span", { class: "wg-arrow", text: "→" }), el("span", { class: "wg-req-text", text: short(req.text, 200) })),
+        rows,
+        el("div", { class: "wg-rv-actions" }, sendBtn, stopBtn));
+      const overlay = el("div", { class: "wg-rv" }, card);
+      const prev = document.activeElement;
+      const done = (ok) => { overlay.remove(); document.removeEventListener("keydown", onKey, true); prev?.focus?.(); resolve(ok); };
+      const onKey = (e) => { if (e.key === "Escape") { e.preventDefault(); done(false); } };
+      sendBtn.addEventListener("click", () => done(true));
+      stopBtn.addEventListener("click", () => done(false));
+      document.addEventListener("keydown", onKey, true);
+      document.body.append(overlay);
+      stopBtn.focus();
+      if (!state.open) toggle(true);
+    });
+  }
 
   // Consent before contacting Jev, the same way the runtime asks before a partner.
   guard.onJevConsent = ({ origin, sends }) => new Promise((resolve) => {

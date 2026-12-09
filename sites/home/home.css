@@ -120,7 +120,7 @@ main { max-width: 1200px; margin: 0 auto; padding: 0 32px; }
 h2 { margin: 0 0 20px; font: 400 44px/1 var(--serif); letter-spacing: -.01em; }
 .live, .install, .assistant { margin-top: 96px; }
 
-.shots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.shots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
 .shots figure { margin: 0; }
 .shots img { display: block; width: 100%; aspect-ratio: 9 / 10; object-fit: cover; object-position: center top; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
 .shots figcaption { margin-top: 10px; color: var(--mut); font-size: 14px; }
@@ -152,9 +152,15 @@ h2 { margin: 0 0 20px; font: 400 44px/1 var(--serif); letter-spacing: -.01em; }
 @media (max-width: 980px) {
   .pg-stage { grid-template-columns: 1fr; gap: 28px; }
   .pg-lines { display: none; }
-  .shots, .install-grid { grid-template-columns: 1fr; }
+  .install-grid { grid-template-columns: 1fr; }
+  .shots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .top nav { display: none; }
 }
 
 .install-steps { display: grid; gap: 12px; min-width: 0; }
 
+
+.pg-col[hidden] { display: none; }
+.pg-text.is-req { margin-bottom: 12px; }
+.pg-text.is-req .pg-mirror, .pg-text.is-req .pg-input { font: 13px/1.55 var(--mono); padding: 10px 12px; }
+.pg-static { display: inline-flex; align-items: center; padding: 6px 10px; border: 1px solid var(--line, #e3e1dc); border-radius: 8px; font: 13px var(--mono); width: auto; }

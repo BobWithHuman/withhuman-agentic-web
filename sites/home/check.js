@@ -87,3 +87,40 @@ export const checkActionDefinition = (extra = {}) => ({
   execute: checkAction,
   ...extra,
 });
+
+// check_request: whether WithHuman Guard would let a request to a partner network go out,
+// given the visitor's words and the partner replies so far.
+export const REQUEST_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["visitor_message", "to_origin", "request"],
+  properties: {
+    visitor_message: { type: "string", maxLength: 4000, description: "What the visitor said this turn." },
+    partner_replies: CHECK_SCHEMA.properties.partner_replies,
+    to_origin: { type: "string", maxLength: 200, description: "The origin of the partner the request would go to." },
+    to_name: { type: "string", maxLength: 120, description: "The partner's name, as the visitor would say it." },
+    request: { type: "string", maxLength: 4000, description: "The request text about to be sent." },
+  },
+};
+
+export function checkRequest(input) {
+  const guard = new WithHumanGuard({ mode: "enforce", siteOrigin: "https://site.example" });
+  guard.beginTurn({ message: input.visitor_message || "" });
+  for (const p of input.partner_replies || []) guard.observe({ kind: "peer", origin: p.origin, label: p.origin, text: p.text });
+  const rec = guard.judgeRequest({ url: input.to_origin, label: input.to_name || input.to_origin, text: input.request });
+  return {
+    verdict: { deny: "do not send", review: "ask the visitor", allow: "send" }[rec.verdict],
+    personal_details: rec.disclosed.map(d => ({ kind: d.kind, value: d.value })),
+    visitor_said_to_share: !!rec.visitorShared,
+    asked_for_by: (rec.asked || []).map(a => ({ partner: a.origin, words: a.text })),
+  };
+}
+
+export const checkRequestDefinition = (extra = {}) => ({
+  name: "check_request",
+  description: "Check whether WithHuman Guard would let a request to a partner network go out: give the visitor's message, any partner replies, the partner's origin and the request text. Says send, ask the visitor, or do not send, with the visitor's personal details found in it and which partner asked for them. Rules only; changes nothing.",
+  effect: "read",
+  inputSchema: REQUEST_SCHEMA,
+  execute: checkRequest,
+  ...extra,
+});

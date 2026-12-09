@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Adds WithHuman Guard to a site built with the agentify-website runtime.
 //
-//   npx github:BobWithHuman/withhuman-agentic-web#v0.1.0 path/to/site
+//   npx github:BobWithHuman/withhuman-agentic-web#v0.2.0 path/to/site
 //
 // 1. Applies guard/runtime.patch (the three guard hooks) to path/to/site/runtime.
 // 2. Copies the guard modules into path/to/site/guard.
@@ -39,7 +39,11 @@ export function applyPatch(patch, read) {
 }
 
 const marker = "Changed by WithHuman Guard";
-if (readFileSync(join(runtime, "runner.js"), "utf8").includes(marker)) {
+const runner = readFileSync(join(runtime, "runner.js"), "utf8");
+if (runner.includes(marker) && !runner.includes("judgeRequest")) {
+  console.error(`${runtime}: has hooks from an older version. Put back the challenge's runtime files (engine.js, runner.js, index.js) and run this again.`);
+  process.exit(1);
+} else if (runner.includes(marker)) {
   console.log(`${runtime}: hooks already there.`);
 } else {
   const patch = readFileSync(join(repo, "guard", "runtime.patch"), "utf8").replace(/^\+\+\+ [^\n]*\n/gm, "");

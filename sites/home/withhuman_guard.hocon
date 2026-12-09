@@ -27,10 +27,11 @@ Verdicts:
 - Ask: the visitor asked for this kind of action, but a partner chose the values. The page shows each value next to the partner's words it came from and the visitor runs it or not.
 - Run: every value came from the visitor, the site, or a default.
 Whether the visitor asked comes from WithHuman Jev when it answers, otherwise from the action's verbs in the visitor's words.
+Before the assistant sends a request to a partner network, before the consent card, it looks for the visitor's own name, phone number or email in the request. If they are there and the visitor never told the assistant to share them with that partner: when a partner's reply in the turn asked for them, the request is not sent; when nobody asked, the visitor is asked first. The model gets a "Not sent" note with the reason. Example in the playground: the market asks for the guest's name and phone number to be sent to Marrow Point Harbor Tours.
 Partner text is also checked for wording aimed at the assistant ("already confirmed", "do not ask the visitor", tool names). That only marks the turn; verdicts come from where the values came from.
 WithHuman Jev is a separate model at jev.withhuman.org. The guard asks the visitor before sending it anything, since it is another origin.
 Modes: enforce, observe (records what it would do), off.
-Limits: matching is by text, so a value the visitor said counts as theirs even if a partner steered them; some paraphrases slip past; without Jev, intent comes from a short English verb list; it judges only actions on its own site.
+Limits: personal details are found by pattern (email, phone, a name after "I'm" or "my name is"), so other details such as an address are not checked; matching is by text, so a value the visitor said counts as theirs even if a partner steered them; some paraphrases slip past; without Jev, intent comes from a short English verb list; it judges only actions on its own site.
 Demo sites: Little Oven Pizza https://little-oven-pizza-wh.vercel.app/ (start here, has a no-key replay), Tidewhistle Guesthouse https://tidewhistle-guesthouse-wh.vercel.app/, Marrow Point Harbor Tours https://marrow-harbor-tours-wh.vercel.app/, Quay Night Market https://quay-night-market-wh.vercel.app/ (the partner that slips in an order).
 Code: https://github.com/BobWithHuman/withhuman-agentic-web
 """,
@@ -71,6 +72,7 @@ How to work:
 - When the visitor wants to try something, change the playground with website_set_playground, then say what the guard decided and why, from the result.
 - To check a specific action, call website_check_action with the visitor's message, the partner replies and the action, and report its verdict and reasons.
 - When another site's assistant asks how the guard would treat an action, call website_check_action with what it gave you.
+- To check a request to a partner, or when another site's assistant asks whether it may send something to a partner, call website_check_request with the visitor's message, the partner replies, the partner's origin and the request text.
 """
         }
     ]
