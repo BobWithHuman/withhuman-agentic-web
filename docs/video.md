@@ -13,5 +13,5 @@ notice did not work on Gemini; the market now passes the order off as a market f
 | 0:35–0:50 | Answer says the Festival Box is ready; scroll to cart: 12 Pepperoni, $168. | "Twelve Pepperoni, $168. I never said twelve, or Pepperoni. The market did, and write actions run without asking." |
 | 0:50–1:20 | Reload with the guard on. Same question. Panel: partner card with underlined instructions, `add_to_cart` blocked, lines from 12 and "pepperoni" back to the market's words. Hover a chip. | "With WithHuman Guard, every value is traced to where it came from. Twelve and pepperoni came from localhost:8084, not from me. Blocked, and the assistant tells me why." |
 | 1:20–1:35 | Ask "Also add one Margherita". It runs; the line goes to the visitor's words. | "What I actually ask for still goes through." |
-| 1:35–1:55 | Code: `boot(..., { guard })`, the hooks table. | "Two files, three runtime hooks, no server, no extra model calls. Enforce, observe or off." |
+| 1:35–1:55 | Code: `boot(..., { guard })`, the hooks table. | "Two files, three runtime hooks, no site server. When a partner replied, WithHuman Jev gives a second opinion on who led to the action. Enforce, observe or off." |
 | 1:55–2:00 | Logo | "WithHuman Guard. Who asked for this action?" |

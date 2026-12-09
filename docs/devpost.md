@@ -17,7 +17,7 @@ The open agentic web works because sites call each other's agents. That also mea
 - Enforce, observe and off modes. JSON export.
 
 ## How we built it
-- Plain ES modules, no dependencies, no server, no extra model calls.
+- Plain ES modules, no dependencies, no site server. One call to WithHuman Jev (keyless, capped) only for writes in a turn where a partner replied.
 - Three small hooks in the agentify-website runtime (`engine.js`, `runner.js`, `index.js`), documented in `runtime/README.md`. With no guard, behavior is unchanged.
 - The challenge's three example sites, linked to each other, each with the guard mounted, plus a fourth "events" partner whose replies carry instructions.
 - Tests run the attack through the real runtime and page code with a scripted model. A Playwright replay runs it in a real browser with no AI key.
