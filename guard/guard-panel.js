@@ -63,7 +63,7 @@ function applyTheme(theme) {
   root.style.setProperty("--wg-host-ink", `rgb(${ink.join(" ")})`);
 }
 
-export function mountGuardPanel(guard, { siteLabel = "", stylesheet, open = true, theme = "auto" } = {}) {
+export function mountGuardPanel(guard, { siteLabel = "", stylesheet, open = true, theme = "auto", starts = [] } = {}) {
   if (stylesheet && !document.querySelector(`link[href="${stylesheet}"]`)) {
     document.head.append(el("link", { rel: "stylesheet", href: stylesheet }));
   }
@@ -117,16 +117,39 @@ export function mountGuardPanel(guard, { siteLabel = "", stylesheet, open = true
     stats.replaceChildren(
       stat(blocked, guard.mode === "enforce" ? "blocked" : "flagged", blocked ? "is-deny" : ""),
       stat(asked, "asked", asked ? "is-ask" : ""),
-      stat(partners.size, "partners"));
+      stat(partners.size, partners.size === 1 ? "partner" : "partners"));
     badge.textContent = blocked + asked ? String(blocked + asked) : "";
     badge.hidden = !(blocked + asked);
     const scroll = body.scrollTop;
     body.replaceChildren();
     if (guard.mode === "off") body.append(el("div", { class: "wg-empty" }, el("span", { class: "wg-empty-dot" }), el("span", { text: "Off" })));
-    else if (!guard.turns.length) body.append(el("div", { class: "wg-empty" }, el("span", { class: "wg-empty-dot" }), el("span", { text: "No messages yet" })));
+    else if (!guard.turns.length) body.append(emptyRecord());
     for (const turn of [...guard.turns].reverse()) body.append(renderTurn(turn));
     body.scrollTop = scroll;
     requestAnimationFrame(() => body.querySelectorAll(".wg-turn").forEach(drawLinks));
+  }
+
+  // Before the first message: the shape of a record, in the panel's colors, and the
+  // page's own ways to start one (the replays on the demo site).
+  function emptyRecord() {
+    const line = (w) => el("span", { class: "wg-ghost-line", style: `width:${w}%` });
+    const node = (kind, label, lines, extra) => el("div", { class: `wg-ghost is-${kind}` },
+      el("span", { class: "wg-ghost-dot" }),
+      el("div", { class: "wg-ghost-card" }, el("span", { class: "wg-ghost-k", text: label }), ...lines.map(line), extra || null));
+    const verdicts = el("div", { class: "wg-ghost-verdicts" },
+      el("span", { class: "wg-v is-allow", text: "run" }), el("span", { class: "wg-v is-review", text: "ask" }), el("span", { class: "wg-v is-deny", text: "block" }));
+    const wrap = el("div", { class: "wg-start" },
+      el("div", { class: "wg-ghosts", "aria-hidden": "true" },
+        node("visitor", "visitor", [82, 54]),
+        node("site", "read", [40]),
+        node("peer", "partner", [90, 76, 48]),
+        node("action", "write", [36], verdicts)));
+    if (starts.length) {
+      wrap.append(el("div", { class: "wg-start-actions" }, ...starts.map(st =>
+        el("button", { type: "button", class: "wg-start-btn", onclick: st.onClick },
+          el("span", { class: "wg-start-play", "aria-hidden": "true" }), el("span", { text: st.label }), st.note ? el("span", { class: "wg-start-note", text: st.note }) : null))));
+    }
+    return wrap;
   }
 
   function stat(n, label, cls = "") {

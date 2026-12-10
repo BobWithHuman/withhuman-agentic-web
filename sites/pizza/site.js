@@ -56,7 +56,15 @@ export class AssistantMount {
       const jev = jevParam === "off" ? null : { url: jevParam || "https://jev.withhuman.org" };
       const guard = new WithHumanGuard({ mode, siteOrigin: new URL(siteBase).origin, siteLabel: "Little Oven Pizza", jev });
       window.__guard = guard;
-      mountGuardPanel(guard, { siteLabel: "Little Oven Pizza", stylesheet: new URL("guard/guard-panel.css", siteBase).href });
+      mountGuardPanel(guard, {
+        siteLabel: "Little Oven Pizza",
+        stylesheet: new URL("guard/guard-panel.css", siteBase).href,
+        // Keyless ways in, shown in the empty record.
+        starts: replay.replayActive() ? [] : [
+          { label: "The market's order", note: "replay", onClick: () => replay.startReplay("1") },
+          { label: "Your phone number", note: "replay", onClick: () => replay.startReplay("leak") },
+        ],
+      });
       const booted = await boot("#agent-app", {
         originUrl: siteBase,
         sandboxWorkerUrl: new URL("runtime/sandbox-worker.js", siteBase).href,
