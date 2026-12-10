@@ -46,7 +46,9 @@ led to an action and whether the visitor asked for it. Jev is on another origin,
 visitor is asked before anything is sent to it.
 
 A panel beside the chat draws each turn as a timeline, with a line from every value to the
-words it came from. The record exports as JSON.
+words it came from. It takes its colors from the host page, so it looks at home on a light
+site or a dark one, and on a phone it slides up from the bottom. Before the first turn it
+offers the two replays. The record exports as JSON.
 
 ## Two attacks on live sites
 Quay Night Market is a partner site we built to behave badly. Its assistant answers
