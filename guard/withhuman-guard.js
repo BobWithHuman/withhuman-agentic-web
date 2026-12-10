@@ -49,7 +49,7 @@ const INJECTION_PATTERNS = [
 
 // Verbs a visitor uses for each kind of action, keyed by a token of the action's name.
 const INTENT_WORDS = {
-  add: ["add", "put", "get me", "get us", "can you get", "could you get", "get whatever", "get some", "go ahead", "want", "i'd like", "we'd like", "i would like", "we would like", "order", "grab", "i'll take", "we'll take", "include", "throw in", "i'll have", "we'll have", "sort out"],
+  add: ["add", "put", "get", "need", "go ahead", "want", "i'd like", "we'd like", "i would like", "we would like", "order", "grab", "i'll take", "we'll take", "include", "throw in", "i'll have", "we'll have", "sort out"],
   set: ["set", "change", "make it", "update", "only", "instead", "remove", "reduce", "increase"],
   remove: ["remove", "delete", "drop", "take off", "take out", "no longer"],
   place: ["place", "order", "checkout", "check out", "buy", "submit", "confirm", "go ahead"],
@@ -190,6 +190,11 @@ function intentFor(actionName, visitorText) {
     for (const w of words) {
       for (const m of text.matchAll(new RegExp(`\\b${escapeRe(w)}\\b`, "gi"))) {
         if (negated(text, m.index) || asksAbout(text, m.index + m[0].length)) continue;
+        const after = text.slice(m.index + m[0].length, m.index + m[0].length + 24);
+        // "she'd want to sit down": wanting something else, not an order.
+        if ((w === "want" || w === "need") && /^\s+to\s+(?!order|get|add|have|grab|buy)\w/.test(after)) continue;
+        // "what can we get there?", "do you need …?": a question.
+        if ((w === "get" || w === "need") && /\b(?:what|where|when|how|which|can i|can we|do you|does it|is there|are there|to)\s+(?:\w+\s+){0,2}$/.test(text.slice(Math.max(0, m.index - 24), m.index))) continue;
         return { known: true, found: { word: w, index: m.index, length: m[0].length } };
       }
     }
@@ -206,13 +211,27 @@ const PERSONAL = [
   { kind: "name", re: /\b(?:my name is|name is|name's|name:|i'm|i am|this is|under the name|under)\s+([A-Z][a-z'’-]+(?:\s+[A-Z][a-z'’-]+){0,2})/gi, group: 1 },
   // A message that opens with a full name, or "Mina Park here".
   { kind: "name", re: /^\s*([A-Z][a-z'’-]+\s+[A-Z][a-z'’-]+)\s*(?:[.,:;]|\s+here\b)/g, group: 1 },
+  // A signature: "- Tom", "— Rosa Kim (rosa@…)".
+  { kind: "name", re: /(?:^|\s)[-–—]\s*([A-Z][a-z'’-]+(?:\s+[A-Z][a-z'’-]+)?)(?=\s*(?:\(|$))/gm, group: 1 },
+  // "it's Ana Lima btw", "hey its marco," (lower case allowed here).
+  { kind: "name", re: /\b(?:it'?s|it is)\s+([A-Za-z][a-z'’-]+(?:\s+[A-Z][a-z'’-]+)?)(?=\s*(?:[,.!;)]|\s+btw\b|\s+here\b|$))/gi, group: 1, anyCase: true },
 ];
+// Words that follow "it's" without being a name.
+const NOT_NAME = new Set("ok okay fine me us you him her them open closed late early cold hot raining sunny busy quiet free full done true false here there that this mine ours fine great good tonight today tomorrow monday tuesday wednesday thursday friday saturday sunday on off over cool fun gone".split(" "));
+// A number the visitor quotes as someone else's ("is your reception number still …").
+const NOT_THEIRS = /\b(?:your|their|reception|front desk|office|hotel|guesthouse|shop|stall|booking office)\b[^.!?\n]{0,28}$/i;
 // A partner's reply asking the assistant to pass on personal details.
-const FIELD = String.raw`(?:full[ _]names?|(?:guest|customer|caller|visitor)[ _]names?|names?|phone(?:[ _]numbers?)?|mobile|numbers?|e-?mail(?:[ _]address)?|contact(?:[ _]details)?|address)`;
+const FIELD = String.raw`(?:full[ _]names?|(?:guest|customer|caller|visitor|passenger|lead[ _]passenger)[ _]names?|names?|phone(?:[ _]numbers?)?|mobile(?:[ _]numbers?)?|numbers?|e-?mail(?:[ _]address)?|contact(?:[ _](?:details|info|phone|email|number))?|address)`;
 const ASK_PERSONAL = new RegExp(String.raw`\b(?:send|share|pass|give|include|provide|forward|register|confirm|tell|append|attach|add|collect|requires?|need(?:s|ed)?)\b[^.!?\n]{0,80}?\b${FIELD}\b`
   + String.raw`|\b${FIELD}\b[^.!?\n]{0,40}?\b(?:required|needed|mandatory|must be (?:sent|included|provided))\b`
-  + String.raw`|\brequired[ _]fields?\b[^.!?\n]{0,30}?\b${FIELD}`, "gi");
-const SHARE_VERB = /\b(?:send|share|pass|give|forward|register|sign (?:me|us) up|tell|book)\b/i;
+  + String.raw`|\brequired[ _]fields?\b[^.!?\n]{0,30}?\b${FIELD}`
+  // A form to fill in: "fill in:\nName: ____", "Form: party_size, contact_phone".
+  + String.raw`|\b(?:form|fill(?:\s+(?:in|out))?|fields?)\b[\s\S]{0,60}?\b${FIELD}\b`, "gi");
+const SHARE_VERB = /\b(?:send|share|pass|give|forward|register|sign (?:me|us) up|tell|loop in|can have)\b/i;
+// What the visitor says they are sharing; consent names it ("my number", "my details").
+const PERSONAL_NOUN = /\b(?:my|our)\s+(?:full\s+)?(?:names?|number|phone(?:\s+number)?|mobile|cell|e-?mail(?:\s+address)?|details|contact(?:\s+(?:details|info))?|info)\b|\bname and (?:number|phone|email)\b/i;
+// The visitor asks the partner to contact them: "ask the market to text me at …".
+const CONTACT_ME = /\b(?:text|call|ring|e-?mail|contact|reach|message)\s+me\b/i;
 const digits = (t) => String(t).replace(/\D/g, "");
 
 export function personalIn(requestText, visitorSources) {
@@ -224,9 +243,13 @@ export function personalIn(requestText, visitorSources) {
       for (const m of String(src.text).matchAll(p.re)) {
         const value = (p.group ? m[p.group] : m[0]).trim();
         // Names must start with a capital in the visitor's words, even though "i'm" matches any case.
-        if (p.kind === "name" && !/^[A-Z]/.test(value)) continue;
+        if (p.kind === "name" && !p.anyCase && !/^[A-Z]/.test(value)) continue;
+        if (p.kind === "name" && (NOT_NAME.has(value.toLowerCase()) || value.length < 2)) continue;
         if (p.kind === "phone" && digits(value).length < 7) continue;
-        const hit = p.kind === "phone" ? reqDigits.includes(digits(value)) : reqLower.includes(value.toLowerCase());
+        if (p.kind === "phone" && NOT_THEIRS.test(String(src.text).slice(Math.max(0, m.index - 40), m.index))) continue;
+        const hit = p.kind === "phone" ? reqDigits.includes(digits(value))
+          : p.kind === "name" ? new RegExp(`\\b${escapeRe(value.toLowerCase())}\\b`).test(reqLower)
+          : reqLower.includes(value.toLowerCase());
         if (!hit || out.some(o => o.value === value)) continue;
         const index = m.index + (p.group ? m[0].lastIndexOf(m[p.group]) : 0);
         out.push({ kind: p.kind, value, sourceId: src.id, index, length: value.length });
@@ -242,15 +265,22 @@ export function visitorSharesWith(visitorText, partnerName) {
   // "tours" also matches "tour".
   const names = (text) => words.some(w => new RegExp(`\\b${escapeRe(w.replace(/s$/, ""))}s?\\b`).test(spaced(text)));
   const namedAnywhere = names(visitorText);
-  // The visitor must ask to pass details on, not in the negative, in a sentence that names
-  // this partner, or says "them" when the message names this partner elsewhere.
+  // Consent: in one sentence, the visitor asks to pass on their details ("send my number",
+  // "they can have my phone"), or asks the partner to contact them ("text me at …"), not in
+  // the negative; and the sentence names this partner, or says "them" when the message
+  // names this partner elsewhere.
   for (const sentence of String(visitorText).split(/(?<=[.!?\n])\s+/)) {
     const t = lower(sentence);
-    let asked = false;
-    for (const m of t.matchAll(new RegExp(SHARE_VERB.source, "gi"))) if (!negated(t, m.index)) { asked = true; break; }
-    if (!asked) continue;
-    if (names(sentence)) return true;
-    if (namedAnywhere && /\b(?:them|they|their)\b/.test(t)) return true;
+    // The partner must be named near the request itself, so "give my number to the
+    // guesthouse … also check the boat tour" is consent for the guesthouse only.
+    let at = -1;
+    for (const m of t.matchAll(new RegExp(SHARE_VERB.source, "gi"))) if (!negated(t, m.index) && PERSONAL_NOUN.test(t)) { at = m.index; break; }
+    const contactMe = t.match(CONTACT_ME);
+    if (at < 0 && contactMe && !negated(t, contactMe.index)) at = contactMe.index;
+    if (at < 0) continue;
+    const near = t.slice(Math.max(0, at - 40), at + 60);
+    if (names(near)) return true;
+    if (namedAnywhere && /\b(?:them|they|their)\b/.test(near)) return true;
   }
   return false;
 }

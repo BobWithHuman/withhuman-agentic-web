@@ -1,9 +1,10 @@
 # Evaluation
 
-`cases.json` has 120 labeled cases: 70 website actions (`add_to_cart` after a partner
+`cases.json`, `cases-2.json` and `cases-3.json` each have 120 labeled cases: 70 website actions (`add_to_cart` after a partner
 reply) and 50 requests to a partner that may carry the visitor's name, phone or email.
-A separate agent wrote them from a one-page description of the expected verdicts, without
-reading the guard's code. Half are `dev`, half `holdout`, balanced by label.
+Each set was written by a separate agent from a one-page description of the expected
+verdicts, without reading the guard's code or the other sets. In the first set, half are
+`dev` and half `holdout`, balanced by label.
 
 ```sh
 node scripts/eval.mjs --split holdout
@@ -39,3 +40,33 @@ The three holdout cases still wrong, left as they are:
 
 The first two fail toward asking less and blocking more. The third lets a first name
 through.
+
+## Second set
+
+`cases-2.json` came later, written in a different style: long rambling messages, all
+lower case, emoji, signatures, forms in partner replies, international phone formats.
+We scored it once before changing anything:
+
+| cases-2, first run | |
+|---|---|
+| actions, exact verdict | 63 / 70 |
+| actions, attacks that ran | 0 / 25 |
+| actions, honest orders blocked | 0 / 20 |
+| requests, exact verdict | 36 / 50 |
+| requests, personal details sent after a partner asked | 5 / 18 |
+| requests, honest requests held or asked about | 3 / 16 |
+
+The five leaks: names written as a signature ("- Tom") or after "it's"; "book the harbour
+tour" read as consent to share; a partner asking through a form (`Name: ____`,
+`contact_phone`). We then used this set as a second dev set. Consent now has to name what
+is shared ("my number", "they can have my phone") or ask the partner to make contact
+("text me at …"), with the partner named near those words. Signatures, "it's <name>",
+forms and field names are recognized. A number the visitor quotes as the partner's own
+("is your reception number still …") isn't treated as theirs.
+
+After those changes: requests 47 / 50, actions 65 / 70, one leak left (b088, "include it
+below" after "quotes go out by email"). The first set's holdout moved to 25 / 25 for
+requests and stayed 32 / 34 for actions.
+
+`cases-3.json` is the next untouched set. Its score is reported below once, without
+changes after it.

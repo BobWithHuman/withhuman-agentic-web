@@ -33,7 +33,13 @@
 
     <main>
       <section class="hero">
-        <h1>Did you <em>ask</em> for this?</h1>
+        <h1>Did you <span class="h-visitor">ask</span> for <span class="h-peer" id="hero-this">this</span>?</h1>
+        <figure class="hero-cart" aria-hidden="true">
+          <svg class="hero-link"><path id="hero-path"/></svg>
+          <div class="hc-head">Your order</div>
+          <div class="hc-line"><span><b>12</b> × Pepperoni</span><span>$168.00</span></div>
+          <div class="hc-src"><span class="hc-from">quay-night-market</span><span class="hc-verdict">not asked</span></div>
+        </figure>
         <p class="lede">An agent on one site can ask an agent on another. Whatever comes back can end up in your cart, or send your phone number to a third site. WithHuman Guard traces every value to the words it came from, before an action runs or a request leaves the page.</p>
       </section>
 
