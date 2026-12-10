@@ -239,6 +239,14 @@ body.wg-panel-open { margin-right: 440px; transition: margin-right .2s ease; }
 @media (max-width: 899px) {
   .wg-fab { right: 10px; bottom: 104px; height: 34px; padding: 0 8px; }
   .wg-fab > span:not(.wg-badge) { display: none; }
+  /* A sheet from the bottom: the page above it stays in view. */
+  .wg-panel { top: auto; left: 0; width: 100%; height: min(78vh, 680px); border-left: 0; border-top: 1px solid var(--wg-line-2); border-radius: 16px 16px 0 0; transform: translateY(100%); box-shadow: 0 -8px 30px color-mix(in srgb, var(--wg-ink) 14%, transparent); }
+  .wg-panel::before { content: ""; position: absolute; top: 6px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: var(--wg-line-2); }
+  .wg-head { flex-wrap: nowrap; padding-top: 8px; }
+  .wg-site { display: none; }
+  .wg-bar { flex-wrap: nowrap; padding: 6px 12px 10px; }
+  .wg-seg { padding: 0 8px; }
+  .wg-stats { gap: 10px; }
 }
 .wg-replay-starts.wg-replay-top { margin-top: 10px; }
 

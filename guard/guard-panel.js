@@ -84,7 +84,7 @@ export function mountGuardPanel(guard, { siteLabel = "", stylesheet, open = true
   const closeBtn = el("button", { type: "button", class: "wg-icon", "aria-label": "Close", onclick: () => toggle(false) }, iconClose());
   const body = el("div", { class: "wg-body" });
   const panel = el("aside", { class: "wg-panel", "aria-label": "WithHuman Guard" },
-    el("header", { class: "wg-head" },
+    el("div", { class: "wg-head" },
       el("div", { class: "wg-brand" }, logo(), el("strong", { text: "WithHuman Guard" }), siteLabel ? el("span", { class: "wg-site", text: siteLabel }) : null),
       el("div", { class: "wg-tools" }, exportBtn, closeBtn)),
     el("div", { class: "wg-bar" }, segs, stats),
@@ -157,7 +157,7 @@ export function mountGuardPanel(guard, { siteLabel = "", stylesheet, open = true
   }
 
   function renderTurn(turn) {
-    const node = el("section", { class: "wg-turn", "data-turn": turn.id });
+    const node = el("div", { class: "wg-turn", "data-turn": turn.id });
     node.append(el("div", { class: "wg-turn-head" }, el("span", { class: "wg-dot" + (turn.done ? "" : " is-live") }), el("time", { text: time(turn.at) }),
       turn.taint.length ? el("span", { class: "wg-chip is-deny", text: `instructions from ${[...new Set(turn.taint.map(t => hostOf(t.origin)))].join(", ")}` }) : null));
     const track = el("div", { class: "wg-track" });
