@@ -80,22 +80,24 @@
         <div class="install-grid">
 <div class="install-steps">
 <pre class="code cmd"><code><span class="c"># in the site folder that holds runtime/</span>
-npx github:BobWithHuman/withhuman-agentic-web#v0.2.0 .</code></pre>
+npx github:BobWithHuman/withhuman-agentic-web#v0.3.0 .</code></pre>
 <pre class="code"><code><span class="c">// site.js, where the runtime boots</span>
 <span class="k">import</span> { WithHumanGuard } <span class="k">from</span> <span class="s">"./guard/withhuman-guard.js"</span>;
 <span class="k">import</span> { mountGuardPanel } <span class="k">from</span> <span class="s">"./guard/guard-panel.js"</span>;
+<span class="k">import</span> { attachGuard } <span class="k">from</span> <span class="s">"./guard/attach.js"</span>;
 
 <span class="k">const</span> guard = <span class="k">new</span> WithHumanGuard({
   mode: <span class="s">"enforce"</span>,
   siteOrigin: location.origin,
 });
 mountGuardPanel(guard, { siteLabel: <span class="s">"Little Oven Pizza"</span> });
-<span class="k">await</span> boot(<span class="s">"#agent-app"</span>, { originUrl, sandboxWorkerUrl, <b>guard</b> });</code></pre>
+<span class="k">const</span> { engine } = <span class="k">await</span> boot(<span class="s">"#agent-app"</span>, { originUrl, sandboxWorkerUrl });
+<b>attachGuard(engine, guard);</b></code></pre>
 </div>
           <dl class="facts">
-            <dt>Files</dt><dd>2 modules, 1 stylesheet, copied into guard/</dd>
-            <dt>Runtime hooks</dt><dd>3, in engine.js, runner.js, index.js</dd>
-            <dt>Patch</dt><dd>stops and changes nothing if the runtime differs</dd>
+            <dt>Files</dt><dd>3 modules, 1 stylesheet, copied into guard/</dd>
+            <dt>Runtime changes</dt><dd>none; the pizza site runs it unchanged</dd>
+            <dt>Patch</dt><dd>optional, --patch</dd>
             <dt>Server</dt><dd>none</dd>
             <dt>Actions</dt><dd>block, ask, run</dd>
             <dt>Requests out</dt><dd>your name, phone or email held back unless you said to share</dd>

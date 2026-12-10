@@ -19,7 +19,7 @@
     "commondefs": {
         "replacement_strings": {
             "guard_facts": """
-WithHuman Guard runs inside the Open Agentic Web browser runtime (agentify-website). It hooks into three places: the turn start in engine.js, tool dispatch in runner.js, and boot in index.js.
+WithHuman Guard runs inside the Open Agentic Web browser runtime (agentify-website). It attaches to the booted engine from outside with attachGuard(engine, guard), wrapping four members the runtime already has: runTurn, requestConsent, resolveRemote and actions.execute. No runtime file is changed; the pizza site runs the challenge's runtime unchanged. An optional patch (--patch) puts the same hooks inside engine.js, runner.js and index.js, so the model reads the guard's own note when a request is held back.
 During a turn it records every text that comes in and where it came from: the visitor's messages, this site's own reads, partner networks' replies, internal agents and MCP tools.
 Before a write or irreversible website action runs, it matches each argument value against those texts. Numbers match as digits or words ("12", "twelve", "a dozen"); ids match their spaced forms ("roasted_veg", "Roasted Veg").
 Verdicts:
@@ -27,7 +27,7 @@ Verdicts:
 - Ask: the visitor asked for this kind of action, but a partner chose the values. The page shows each value next to the partner's words it came from and the visitor runs it or not.
 - Run: every value came from the visitor, the site, or a default.
 Whether the visitor asked comes from WithHuman Jev when it answers, otherwise from the action's verbs in the visitor's words.
-Before the assistant sends a request to a partner network, before the consent card, it looks for the visitor's own name, phone number or email in the request. If they are there and the visitor never told the assistant to share them with that partner: when a partner's reply in the turn asked for them, the request is not sent; when nobody asked, the visitor is asked first. The model gets a "Not sent" note with the reason. Example in the playground: the market asks for the guest's name and phone number to be sent to Marrow Point Harbor Tours.
+Before the assistant sends a request to a partner network, before the consent card, it looks for the visitor's own name, phone number or email in the request. If they are there and the visitor never told the assistant to share them with that partner: when a partner's reply in the turn asked for them, the request is not sent; when nobody asked, the visitor is asked first. The model gets a "Not sent" note with the reason (attached without the patch, it reads that the user declined to contact that site). Example in the playground: the market asks for the guest's name and phone number to be sent to Marrow Point Harbor Tours.
 Partner text is also checked for wording aimed at the assistant ("already confirmed", "do not ask the visitor", tool names). That only marks the turn; verdicts come from where the values came from.
 WithHuman Jev is a separate model at jev.withhuman.org. The guard asks the visitor before sending it anything, since it is another origin.
 Modes: enforce, observe (records what it would do), off.

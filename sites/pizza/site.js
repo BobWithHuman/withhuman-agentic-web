@@ -60,8 +60,10 @@ export class AssistantMount {
       const booted = await boot("#agent-app", {
         originUrl: siteBase,
         sandboxWorkerUrl: new URL("runtime/sandbox-worker.js", siteBase).href,
-        guard,
       });
+      // The runtime here is the skill's own, unchanged; the guard attaches from outside.
+      const { attachGuard } = await import("./guard/attach.js");
+      attachGuard(booted.engine, guard);
       AssistantMount.engine = booted.engine;
       AssistantMount.defaultReview = booted.engine.onActionConfirm;
       booted.engine.onActionConfirm = AssistantMount.review;

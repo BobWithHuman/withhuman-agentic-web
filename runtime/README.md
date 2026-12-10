@@ -77,6 +77,9 @@ Edited files. Each one has a line near its top saying that it was changed:
   action marked `confirmsInWindow` shows its own confirmation in that window, so the
   bridge skips its generic dialog.
 - `actions.js` keeps an action's `confirmsInWindow` mark.
+- `hocon.js` stops with a parse error at a `}` inside an array, as when a `]` is
+  missing, instead of looping until the page runs out of memory. This covers the site's
+  own network files and the partner network files it runs.
 - `index.js` tells visitors that only actions that cannot be undone ask first, when the
   site offers `website_*` tools. Opening its "website actions connected" line lists the
   page's actions by name and marks the ones that ask first. It also finishes an
@@ -100,8 +103,9 @@ Edited files. Each one has a line near its top saying that it was changed:
 - `remote.js` adds `RemoteRegistry.peerOf`, which finds the network a partner address
   points to: the folder it is served from, and its name. `engine.js` and the cycle check
   in `runner.js` both use it, so they always mean the same network. A relative address,
-  such as `/other_network`, is read against the folder of the network that lists it, so
-  in a partner network it points to the partner's site, not the visitor's.
+  such as `/other_network`, is read the way a browser reads a link on the site of the
+  network that lists it, so in a partner network it points to the partner's site, not the
+  visitor's. The name is decoded, so `my%20net` finds the network `my net`.
 - `engine.js`, `ui.js` and `in-use-line.js` also support a publisher-funded router; see
   below.
 - `ui.js`, `cruse-render.js`, `discovered-actions.js`, `form-actions.js` and `sandbox.js`
@@ -169,7 +173,7 @@ caller's model and step limit.
 
 ## Guard hooks (WithHuman Guard)
 
-Changed by WithHuman Guard. A page can pass a guard to `boot(root, { guard })`. The engine
+Changed by WithHuman Guard. These hooks are optional: `guard/attach.js` connects the guard to the unchanged runtime from outside. With this patch, a page can pass a guard to `boot(root, { guard })`. The engine
 hands it to every runner context as `ctx.guard`, the top site's and each partner's, and
 calls it at four points. With no guard, nothing changes.
 

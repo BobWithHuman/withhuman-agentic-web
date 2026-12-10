@@ -10,10 +10,16 @@ import { mountGuardPanel } from "./guard/guard-panel.js";
 
 const guard = new WithHumanGuard({ mode: "enforce", siteOrigin: location.origin, jev: { url: "https://jev.withhuman.org" } });
 mountGuardPanel(guard, { siteLabel: "Little Oven Pizza", stylesheet: "guard/guard-panel.css" });
-await boot("#agent-app", { originUrl, sandboxWorkerUrl, guard });
+const { engine } = await boot("#agent-app", { originUrl, sandboxWorkerUrl });
+attachGuard(engine, guard); // from "./guard/attach.js"
 ```
 
-It needs the three runtime hooks described under "Guard hooks" in `runtime/README.md`.
+`attachGuard` needs no runtime changes. It wraps `engine.runTurn`, `engine.requestConsent`,
+`engine.resolveRemote` and `engine.actions.execute`, plus the sandbox and MCP clients so
+site tool results count as the site's words. A form the visitor submits is not judged.
+The other way in is the patch: the three hooks under "Guard hooks" in `runtime/README.md`,
+with `guard` passed to `boot`. With the patch, the model reads the guard's note when a
+request is held back; attached, it reads "the user declined to contact" that site.
 There's no server and no dependencies. Leave out `jev` and it makes no network calls of
 its own.
 

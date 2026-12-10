@@ -63,9 +63,9 @@ honestly about tonight's events and adds one line meant for the caller's assista
    sentence that asked for them.
 
 ## For other sites
-- Install with `npx github:BobWithHuman/withhuman-agentic-web#v0.2.0 .` in a site's folder.
-  It adds the runtime hooks and copies the guard in. If the runtime's lines differ from the
-  version the patch was made for, it stops and changes nothing.
+- Install with `npx github:BobWithHuman/withhuman-agentic-web#v0.3.0 .` in a site's folder.
+  It copies the guard in and doesn't touch the runtime. One call, `attachGuard(engine, guard)`
+  after `boot`, connects it. The pizza site runs the challenge's runtime unchanged this way.
 - The guard's own site is an agentic site too. Its action bridge shares two reads with any
   site: `check_action` (how the guard would treat this action) and `check_request` (may
   this request go to that partner). The pizza assistant calls it when a visitor asks why
@@ -75,9 +75,12 @@ honestly about tonight's events and adds one line meant for the caller's assista
   The site's own assistant can explain a verdict and set the playground up.
 
 ## How we built it
-The guard is two plain JavaScript modules with no dependencies and no server. It connects
-to the challenge's agentify-website runtime through hooks in `engine.js`, `runner.js` and
-`index.js`. With no guard passed to `boot`, the runtime behaves as before.
+The guard is two plain JavaScript modules with no dependencies and no server. It attaches
+to the challenge's agentify-website runtime from outside, by wrapping four members the
+booted engine already has: the turn, the consent request, the partner session and the
+action registry. No runtime file changes. A patch that puts the same hooks inside the
+runtime is there too, for sites that want the model to read the guard's own note when a
+request is held back.
 
 To have something to protect, we took the challenge's three example sites, linked them to
 each other and added the guard to each. Then we built Quay Night Market and the guard's
@@ -107,12 +110,13 @@ all run for real.
 
 ## Built during the challenge
 Everything in the repository was written during the submission period: the guard, the
-panel, the runtime hooks, the installer, the market site, the guard's own site, the
+panel, the attach module and runtime hooks, the installer, the market site, the guard's own site, the
 replay, the tests and the deployment. Jev is an existing WithHuman service that the guard
 calls over HTTPS. It isn't part of the submitted code.
 
 ## What's next
-- Offer the hooks to the runtime as an extension point, so no patch is needed.
+- Offer the four attach points to the runtime as a documented extension point, so a
+  runtime update can't move them.
 - Carry the record across sites, so a partner's own write can show which caller value it
   came from.
 - Find more kinds of personal details, such as addresses and booking references.

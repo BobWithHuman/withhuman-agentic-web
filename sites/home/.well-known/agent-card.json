@@ -1,7 +1,7 @@
 {
   "name": "WithHuman Guard",
   "description": "Checks where every value in an agent's website action came from before it runs. Its assistant explains the guard and sets up the playground on its page. Other sites can call check_action (would the guard run, ask about, or block this action) and check_request (may this request carrying the visitor's details go to that partner). Runs in the visitor's browser on the Open Agentic Web runtime.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "url": "https://withhuman-guard.vercel.app/withhuman_guard.network.json",
   "supportedInterfaces": [
     {

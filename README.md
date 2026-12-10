@@ -49,22 +49,32 @@ address to see the same request with no guard.
 In the folder of a site built with the challenge's agentify-website runtime:
 
 ```sh
-npx github:BobWithHuman/withhuman-agentic-web#v0.2.0 .
+npx github:BobWithHuman/withhuman-agentic-web#v0.3.0 .
 ```
 
-This adds the three guard hooks to `runtime/engine.js`, `runtime/runner.js` and
-`runtime/index.js` from [`guard/runtime.patch`](guard/runtime.patch), and copies the guard
-modules into `guard/`. If your runtime's lines differ from the version the patch was made
-for, it stops and changes nothing. Then pass a guard to `boot`:
+This copies the guard modules into `guard/` and leaves `runtime/` as it is. Then attach the
+guard to the engine `boot` returns:
 
 ```js
 import { WithHumanGuard } from "./guard/withhuman-guard.js";
 import { mountGuardPanel } from "./guard/guard-panel.js";
+import { attachGuard } from "./guard/attach.js";
 
 const guard = new WithHumanGuard({ mode: "enforce", siteOrigin: location.origin });
 mountGuardPanel(guard, { siteLabel: document.title });
-await boot("#agent-app", { originUrl, sandboxWorkerUrl, guard });
+const { engine } = await boot("#agent-app", { originUrl, sandboxWorkerUrl });
+attachGuard(engine, guard);
 ```
+
+`attachGuard` wraps engine members the runtime already has (`runTurn`, `requestConsent`,
+`resolveRemote`, `actions.execute`). The pizza site runs the challenge's runtime byte for
+byte, with the guard attached this way.
+
+With `--patch`, the installer also applies [`guard/runtime.patch`](guard/runtime.patch) to
+`runtime/engine.js`, `runner.js` and `index.js`, and you pass `guard` to `boot` instead. The
+only difference: when a request is held back, the model reads the guard's note instead of
+"the user declined". If the runtime's lines differ from the version the patch was made
+for, it stops and changes nothing.
 
 See [guard/README.md](guard/README.md) for how it decides, the modes and its limits.
 
@@ -117,7 +127,7 @@ text sounds suspicious. It checks where each value came from.
 | `guard/withhuman-guard.js` | Tracing and verdicts. See [guard/README.md](guard/README.md). |
 | `guard/guard-panel.*` | The record panel, the check dialog and the Jev consent dialog. |
 | `guard/replay.js` | The keyless replay on the pizza site. |
-| `runtime/` | The agentify-website runtime with three small hooks added. See "Guard hooks" in [runtime/README.md](runtime/README.md). |
+| `runtime/` | The agentify-website runtime with the optional guard hooks from `guard/runtime.patch`. See "Guard hooks" in [runtime/README.md](runtime/README.md). The pizza site uses the unchanged runtime from `upstream/` instead. |
 | `sites/pizza`, `sites/guesthouse`, `sites/harbor` | The challenge's three example sites, linked to each other, with the guard added. |
 | `sites/market` | Quay Night Market, the partner that slips in an order. |
 | `sites/home` | WithHuman Guard's own site: the playground, install notes, an assistant that can change the playground, and `check_action` shared through its bridge. |
