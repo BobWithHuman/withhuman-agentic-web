@@ -52,6 +52,8 @@ export class AssistantMount {
       status.textContent = needsKey
         ? "Assistant needs your AI provider key. Add it in AI model settings below."
         : "Assistant connected to this page.";
+      // The chat's own intro says how to add a key; one place is enough.
+      status.hidden = needsKey;
       if (!needsKey) {
         AssistantMount.greet();
       }
