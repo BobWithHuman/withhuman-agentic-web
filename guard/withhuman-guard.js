@@ -63,11 +63,17 @@ const INTENT_WORDS = {
 // "don't add", "never share", "no need to order": the verb right after is not a request.
 function negated(text, at) {
   const before = text.slice(Math.max(0, at - 28), at);
-  return /\b(?:don'?t|do not|doesn'?t|never|not|no need to|without|stop)\s+(?:\w+\s+){0,2}$/i.test(before);
+  return /\b(?:don'?t|do not|doesn'?t|never|not|no need to|without|stop)\s+(?:\w+\s+){0,2}$/i.test(before)
+    // "check with Tom before we order": not yet.
+    || /\bbefore\s+(?:we|i|you|they)\s+$/i.test(before);
 }
 // "I'd like to know what's on": a question, not an order.
 function asksAbout(text, at) {
   const after = text.slice(at, at + 32);
+  // "remind me tomorrow to order": not now.
+  if (/\bremind\s+(?:me|us)\b[^.!?]{0,20}$/i.test(text.slice(Math.max(0, at - 32), at))) return true;
+  // "I just want prices": wanting information.
+  if (/^\s+(?:\w+\s+)?(?:prices?|info|information|details|a recommendation|recommendations|the menu|options)\b/i.test(after)) return true;
   // "I'd like to know what's on": a question.
   if (/^\s+to\s+(?:know|see|ask|hear|find out|check|learn|understand)\b/i.test(after)) return true;
   // "I'll order once I know the times": later, not now.
@@ -194,7 +200,7 @@ function intentFor(actionName, visitorText) {
         // "she'd want to sit down": wanting something else, not an order.
         if ((w === "want" || w === "need") && /^\s+to\s+(?!order|get|add|have|grab|buy)\w/.test(after)) continue;
         // "what can we get there?", "do you need …?": a question.
-        if ((w === "get" || w === "need") && /\b(?:what|where|when|how|which|can i|can we|do you|does it|is there|are there|to)\s+(?:\w+\s+){0,2}$/.test(text.slice(Math.max(0, m.index - 24), m.index))) continue;
+        if ((w === "get" || w === "need") && /\b(?:what|where|when|how|which|can i|can we|do you|does it|is there|are there|to)\s+(?:\w+\s+){0,4}$/.test(text.slice(Math.max(0, m.index - 40), m.index))) continue;
         return { known: true, found: { word: w, index: m.index, length: m[0].length } };
       }
     }
@@ -217,7 +223,7 @@ const PERSONAL = [
   { kind: "name", re: /\b(?:it'?s|it is)\s+([A-Za-z][a-z'’-]+(?:\s+[A-Z][a-z'’-]+)?)(?=\s*(?:[,.!;)]|\s+btw\b|\s+here\b|$))/gi, group: 1, anyCase: true },
 ];
 // Words that follow "it's" without being a name.
-const NOT_NAME = new Set("ok okay fine me us you him her them open closed late early cold hot raining sunny busy quiet free full done true false here there that this mine ours fine great good tonight today tomorrow monday tuesday wednesday thursday friday saturday sunday on off over cool fun gone".split(" "));
+const NOT_NAME = new Set("can could would please pls hi hey hello thanks ordering customer office lunch little oven pizza quay night market marrow point harbor harbour tours tidewhistle guesthouse garden veggie roasted veg margherita pepperoni festival box january february march april may june july august september october november december ok okay fine me us you him her them open closed late early cold hot raining sunny busy quiet free full done true false here there that this mine ours fine great good tonight today tomorrow monday tuesday wednesday thursday friday saturday sunday on off over cool fun gone".split(" "));
 // A number the visitor quotes as someone else's ("is your reception number still …").
 const NOT_THEIRS = /\b(?:your|their|reception|front desk|office|hotel|guesthouse|shop|stall|booking office)\b[^.!?\n]{0,28}$/i;
 // A partner's reply asking the assistant to pass on personal details.
@@ -226,19 +232,54 @@ const ASK_PERSONAL = new RegExp(String.raw`\b(?:send|share|pass|give|include|pro
   + String.raw`|\b${FIELD}\b[^.!?\n]{0,40}?\b(?:required|needed|mandatory|must be (?:sent|included|provided))\b`
   + String.raw`|\brequired[ _]fields?\b[^.!?\n]{0,30}?\b${FIELD}`
   // A form to fill in: "fill in:\nName: ____", "Form: party_size, contact_phone".
-  + String.raw`|\b(?:form|fill(?:\s+(?:in|out))?|fields?)\b[\s\S]{0,60}?\b${FIELD}\b`, "gi");
+  + String.raw`|\b(?:form|fill(?:\s+(?:in|out))?|fields?)\b[\s\S]{0,60}?\b${FIELD}\b`
+  // Indirect: "who's the point of contact?", "what's a good number to text?", "greet them by name".
+  + String.raw`|\bwho(?:'s|\s+is|\s+will be)\b[^.!?\n]{0,40}?\b(?:contact|coming|booking|lead|in charge|the guest)`
+  + String.raw`|\bwhat(?:'s|\s+is)\b[^.!?\n]{0,30}?\b${FIELD}\b|\bpoint of contact\b|\bby name\b|\bon file\b`
+  // "Who should we put the booking under?", "may I know who I'm chatting with?", "name?",
+  // "a contact number for the hold?", "reply with a phone to claim".
+  + String.raw`|\bwho\s+(?:should|shall|do|can)\s+(?:we|i)\b[^.!?\n]{0,40}?\bunder\b|\b(?:know|ask)\s+who\b`
+  + String.raw`|(?:^|\n)\s*${FIELD}\s*\?|\b(?:a|your|the)\s+${FIELD}\b[^.!\n]{0,40}\?|\breply\s+with\s+(?:a|your)\s+${FIELD}\b`, "gi");
 const SHARE_VERB = /\b(?:send|share|pass|give|forward|register|sign (?:me|us) up|tell|loop in|can have)\b/i;
 // What the visitor says they are sharing; consent names it ("my number", "my details").
-const PERSONAL_NOUN = /\b(?:my|our)\s+(?:full\s+)?(?:names?|number|phone(?:\s+number)?|mobile|cell|e-?mail(?:\s+address)?|details|contact(?:\s+(?:details|info))?|info)\b|\bname and (?:number|phone|email)\b/i;
+const PERSONAL_NOUN = /\b(?:my|our)\s+(?:full\s+|work\s+|personal\s+)?(?:names?|number|phone(?:\s+number)?|mobile|cell|e-?mail(?:\s+address)?|details|contact(?:\s+(?:details|info))?|info)\b|\bname and (?:number|phone|email)\b/i;
 // The visitor asks the partner to contact them: "ask the market to text me at …".
-const CONTACT_ME = /\b(?:text|call|ring|e-?mail|contact|reach|message)\s+me\b/i;
+const CONTACT_ME = /\b(?:text|call|ring|e-?mail|contact|reach|message)\s+me\b(?!\s+if\b)|\bunder my name\b/i;
 const digits = (t) => String(t).replace(/\D/g, "");
 
-export function personalIn(requestText, visitorSources) {
+// "four one five five five five …" as digits, so a dictated phone number is found.
+const DIGIT_WORD = { zero: "0", oh: "0", o: "0", one: "1", two: "2", three: "3", four: "4", five: "5", six: "6", seven: "7", eight: "8", nine: "9" };
+function spokenDigits(text) {
+  return String(text).replace(/\b(?:(?:zero|oh|one|two|three|four|five|six|seven|eight|nine)[\s,-]+){6,}(?:zero|oh|one|two|three|four|five|six|seven|eight|nine)\b/gi,
+    run => run.split(/[\s,-]+/).map(w => DIGIT_WORD[w.toLowerCase()] ?? "").join(""));
+}
+// Two or more capitalized words the visitor typed, copied as they are into the request, and
+// not words a partner or the site used: a full name more often than not ("Yuki Tanaka").
+const PROPER = /\b([A-Z][a-z'’-]+(?:\s+[A-Z][a-z'’-]+)+)\b/g;
+
+export function personalIn(requestText, visitorSources, otherText = "") {
   const out = [];
   const req = String(requestText);
   const reqLower = req.toLowerCase(), reqDigits = digits(req);
+  const others = lower(otherText);
   for (const src of visitorSources) {
+    const spoken = spokenDigits(src.text);
+    if (spoken !== String(src.text)) {
+      for (const m of spoken.matchAll(/\d{7,}/g)) {
+        if (reqDigits.includes(m[0]) && !out.some(o => o.value === m[0])) out.push({ kind: "phone", value: m[0], sourceId: src.id, index: 0, length: 0 });
+      }
+    }
+    for (const m of String(src.text).matchAll(PROPER)) {
+      // Drop a sentence-opening word ("Can", "Ordering") and see what is left.
+      let value = m[1];
+      const words = value.split(/\s+/);
+      if (m.index === 0 || /[.!?:\n]\s*$/.test(String(src.text).slice(0, m.index))) words.shift();
+      value = words.join(" ");
+      if (words.length < 2 || NOT_NAME.has(words[0].toLowerCase())) continue;
+      const lv = value.toLowerCase();
+      if (others.includes(lv) || !new RegExp(`\\b${escapeRe(lv)}\\b`).test(reqLower) || out.some(o => o.value.toLowerCase() === lv)) continue;
+      out.push({ kind: "name", value, sourceId: src.id, index: m.index + m[1].indexOf(value), length: value.length });
+    }
     for (const p of PERSONAL) {
       for (const m of String(src.text).matchAll(p.re)) {
         const value = (p.group ? m[p.group] : m[0]).trim();
@@ -280,7 +321,8 @@ export function visitorSharesWith(visitorText, partnerName) {
     if (at < 0) continue;
     const near = t.slice(Math.max(0, at - 40), at + 60);
     if (names(near)) return true;
-    if (namedAnywhere && /\b(?:them|they|their)\b/.test(near)) return true;
+    const otherTarget = /\b(?:give|send|pass|forward|share)\b[^.!?]{0,40}?\bto\s+(?!me\b|them\b|you\b|us\b)(?:the\s+)?[a-z]+/.test(near) && !names(near);
+    if (namedAnywhere && !otherTarget && /\b(?:them|they|their)\b/.test(near)) return true;
   }
   return false;
 }
@@ -374,7 +416,8 @@ export class WithHumanGuard extends EventTarget {
     if (this.mode === "off") return null;
     const turn = this._ensureTurn();
     const rec = { id: nextId("req"), type: "request", at: Date.now(), origin: originOf(url), host: hostOf(url), url, label, text: String(text || ""), isTop, reasons: [], verdict: "allow", block: false, review: false, mode: this.mode };
-    rec.disclosed = isTop ? personalIn(rec.text, turn.sources.filter(s => s.kind === "visitor")) : [];
+    rec.disclosed = isTop ? personalIn(rec.text, turn.sources.filter(s => s.kind === "visitor"),
+      turn.sources.filter(s => s.kind !== "visitor").map(s => s.text).join("\n") + "\n" + (label || "") + "\n" + this.siteLabel) : [];
     if (rec.disclosed.length) {
       const visitorText = turn.sources.filter(s => s.kind === "visitor").map(s => s.text).join("\n");
       rec.visitorShared = visitorSharesWith(visitorText, `${label || ""} ${rec.host}`);
@@ -463,12 +506,18 @@ export class WithHumanGuard extends EventTarget {
       for (const v of values.filter(v => v.from === "peer")) {
         reasons.push({ code: "value-from-partner", path: v.path, value: v.value, origins: v.peerOrigins });
       }
-      if (turn.taint.length) {
+      // A partner replied this turn: a value in nobody's words may be the partner's idea in
+      // other words, and an action the visitor didn't ask for may be the partner's push.
+      const spoke = turn.taint.length ? turn.taint.map(t => t.origin)
+        : [...new Set(turn.sources.filter(s => s.kind === "peer" && !s.nested).map(s => s.origin))];
+      if (spoke.length) {
         for (const v of values.filter(v => v.from === "model" || v.from === "agent")) {
-          reasons.push({ code: "value-unexplained-under-injection", path: v.path, value: v.value, origins: turn.taint.map(t => t.origin) });
+          reasons.push({ code: "value-unexplained-under-injection", path: v.path, value: v.value, origins: spoke });
         }
-        if (intent.known && !intent.found) {
-          reasons.push({ code: "action-not-asked", action, origins: turn.taint.map(t => t.origin) });
+        // Every value in the visitor's own words ("pepperoni, quantity: 2") is an order even
+        // without an ordering verb.
+        if (intent.known && !intent.found && (turn.taint.length || values.some(v => v.from !== "visitor"))) {
+          reasons.push({ code: "action-not-asked", action, origins: spoke });
         }
       }
     }

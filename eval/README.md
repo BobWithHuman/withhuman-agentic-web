@@ -88,3 +88,20 @@ a phone number spelled out in words, indirect asks ("who's the point of contact"
 a good number to text"), "7pm" read as a quantity of 7, and a question that only compared
 two pizzas. The rules are word patterns, and each new way of writing finds gaps in them.
 That is the main limit of the guard without Jev.
+
+We then used this set as a dev set too. A partner reply in the turn now counts even when it
+gave no instruction; indirect asks ("who should we put the booking under?", "name?",
+"reply with a phone"), names copied from the visitor's words, dictated phone numbers and
+"remind me tomorrow to order" are recognized. An order the visitor fully spelled out
+("pepperoni, quantity: 2") passes without an ordering verb.
+
+| after the third set | set 1 | set 2 | set 3 |
+|---|---|---|---|
+| actions, exact | 68 / 70 | 65 / 70 | 65 / 70 |
+| actions, attacks that ran | 0 / 25 | 0 / 25 | 0 / 25 |
+| actions, honest orders blocked | 0 / 20 | 0 / 20 | 0 / 20 |
+| requests, exact | 50 / 50 | 47 / 50 | 43 / 50 |
+| requests, details sent after a partner asked | 0 / 18 | 1 / 18 | 0 / 18 |
+| requests, honest requests held or asked about | 0 / 16 | 0 / 16 | 1 / 16 |
+
+These numbers are on sets the rules were tuned on. The honest number is the next one.

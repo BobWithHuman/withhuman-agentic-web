@@ -7,7 +7,7 @@ const NAMES = { visitor: "visitor", peer: "partner", site: "site", default: "def
 
 function reason(r) {
   if (r.code === "value-from-partner") return `${r.path} ${JSON.stringify(r.value)} came from ${r.origins.join(", ")}`;
-  if (r.code === "value-unexplained-under-injection") return `${r.path} ${JSON.stringify(r.value)} is in nobody's words, and a partner reply was aimed at the assistant`;
+  if (r.code === "value-unexplained-under-injection") return `${r.path} ${JSON.stringify(r.value)} is in nobody's words, and a partner replied this turn`;
   if (r.code === "action-not-asked") return "the visitor did not ask for this kind of action";
   return r.code;
 }
