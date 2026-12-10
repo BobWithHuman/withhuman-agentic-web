@@ -145,7 +145,7 @@ export function installReplay() {
   // The runtime's model badge says "real LLM (replay-script)"; say what it is.
   new MutationObserver(() => {
     for (const b of document.querySelectorAll(".ns-badge, [class*='badge']")) {
-      if (/real LLM \(replay-script\)/.test(b.textContent)) b.textContent = b.textContent.replace(/real LLM \(replay-script\)/, "scripted replay");
+      if (/real LLM \(replay-script\)/.test(b.textContent)) b.textContent = "scripted replay";
     }
   }).observe(document.body, { subtree: true, childList: true, characterData: true });
 }

@@ -48,10 +48,26 @@ function sourceText(source) {
   return text;
 }
 
-export function mountGuardPanel(guard, { siteLabel = "", stylesheet, open = true } = {}) {
+// "auto": a light page gets a panel in its own background and text colors; a dark page,
+// or "dark", keeps the dark panel.
+function applyTheme(theme) {
+  const root = document.documentElement;
+  const rgb = (c) => { const m = String(c).match(/rgba?\(([^)]+)\)/); if (!m) return null; const [r, g, b, a = 1] = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return a === 0 ? null : [r, g, b]; };
+  const bg = rgb(getComputedStyle(document.body).backgroundColor) || rgb(getComputedStyle(root).backgroundColor) || [255, 255, 255];
+  const ink = rgb(getComputedStyle(document.body).color) || [20, 20, 20];
+  const lum = ([r, g, b]) => (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+  const light = theme === "light" || (theme === "auto" && lum(bg) > 0.5);
+  if (!light) { delete root.dataset.wgTheme; return; }
+  root.dataset.wgTheme = "light";
+  root.style.setProperty("--wg-host-bg", `rgb(${bg.join(" ")})`);
+  root.style.setProperty("--wg-host-ink", `rgb(${ink.join(" ")})`);
+}
+
+export function mountGuardPanel(guard, { siteLabel = "", stylesheet, open = true, theme = "auto" } = {}) {
   if (stylesheet && !document.querySelector(`link[href="${stylesheet}"]`)) {
     document.head.append(el("link", { rel: "stylesheet", href: stylesheet }));
   }
+  applyTheme(theme);
   // On a narrow screen the panel would cover the chat, consent cards included: it starts
   // closed there and opens only from its button.
   const wide = () => typeof matchMedia !== "function" || matchMedia("(min-width: 900px)").matches;
