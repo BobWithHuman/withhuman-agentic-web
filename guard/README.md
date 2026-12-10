@@ -117,7 +117,7 @@ the whole record as JSON.
 
 ## Limits
 
-Measured on 59 held-out cases written without reading this code: no attack ran, no honest order was blocked, and 56 verdicts were exact. See [eval/README.md](../eval/README.md).
+On the last of four case sets written without reading this code, scored once: no partner-pushed order ran (0 of 15), no honest order was blocked (0 of 20), and 1 of 18 partner requests for personal details got through. See [eval/README.md](../eval/README.md).
 
 - Matching is by text. If the visitor said a value, it counts as theirs, even when a
   partner pushed them toward it ("Margherita or Pepperoni?").
