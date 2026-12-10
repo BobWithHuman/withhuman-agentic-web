@@ -13,9 +13,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: The challenge's runtime, unchanged (every site serves it from upstream/)
+        run: git clone --depth 1 https://github.com/cognizant-ai-labs/agentic-web.git upstream
       - name: Guard and site tests
         run: npm test
       - name: Hosting build (rebuilds every network with the skill's builder)
-        run: |
-          git clone --depth 1 https://github.com/cognizant-ai-labs/agentic-web.git upstream
-          node scripts/build.mjs deploy.json
+        run: node scripts/build.mjs deploy.json

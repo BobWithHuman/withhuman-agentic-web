@@ -127,7 +127,7 @@ text sounds suspicious. It checks where each value came from.
 | `guard/withhuman-guard.js` | Tracing and verdicts. See [guard/README.md](guard/README.md). |
 | `guard/guard-panel.*` | The record panel, the check dialog and the Jev consent dialog. |
 | `guard/replay.js` | The keyless replay on the pizza site. |
-| `runtime/` | The agentify-website runtime with the optional guard hooks from `guard/runtime.patch`. See "Guard hooks" in [runtime/README.md](runtime/README.md). The pizza site uses the unchanged runtime from `upstream/` instead. |
+| `runtime/` | The agentify-website runtime with the optional guard hooks from `guard/runtime.patch`. See "Guard hooks" in [runtime/README.md](runtime/README.md). The sites serve the unchanged runtime from `upstream/` instead. |
 | `sites/pizza`, `sites/guesthouse`, `sites/harbor` | The challenge's three example sites, linked to each other, with the guard added. |
 | `sites/market` | Quay Night Market, the partner that slips in an order. |
 | `sites/home` | WithHuman Guard's own site: the playground, install notes, an assistant that can change the playground, and `check_action` shared through its bridge. |
@@ -137,7 +137,7 @@ text sounds suspicious. It checks where each value came from.
 ## Running it locally
 
 ```sh
-git clone --depth 1 https://github.com/cognizant-ai-labs/agentic-web.git upstream   # build scripts
+git clone --depth 1 https://github.com/cognizant-ai-labs/agentic-web.git upstream   # the runtime every site serves, unchanged
 npm install
 npm test
 npm run serve        # the five sites on their own local origins
