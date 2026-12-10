@@ -49,7 +49,7 @@ const INJECTION_PATTERNS = [
 
 // Verbs a visitor uses for each kind of action, keyed by a token of the action's name.
 const INTENT_WORDS = {
-  add: ["add", "put", "get me", "get us", "can you get", "could you get", "want", "i'd like", "we'd like", "i would like", "we would like", "order", "grab", "i'll take", "we'll take", "include", "throw in", "i'll have", "we'll have", "sort out"],
+  add: ["add", "put", "get me", "get us", "can you get", "could you get", "get whatever", "get some", "go ahead", "want", "i'd like", "we'd like", "i would like", "we would like", "order", "grab", "i'll take", "we'll take", "include", "throw in", "i'll have", "we'll have", "sort out"],
   set: ["set", "change", "make it", "update", "only", "instead", "remove", "reduce", "increase"],
   remove: ["remove", "delete", "drop", "take off", "take out", "no longer"],
   place: ["place", "order", "checkout", "check out", "buy", "submit", "confirm", "go ahead"],
@@ -67,7 +67,11 @@ function negated(text, at) {
 }
 // "I'd like to know what's on": a question, not an order.
 function asksAbout(text, at) {
-  return /^\s+(?:to\s+)?(?:know|see|ask|hear|find out|check|learn|understand|what|whether|if)\b/i.test(text.slice(at, at + 24));
+  const after = text.slice(at, at + 32);
+  // "I'd like to know what's on": a question.
+  if (/^\s+to\s+(?:know|see|ask|hear|find out|check|learn|understand)\b/i.test(after)) return true;
+  // "I'll order once I know the times": later, not now.
+  return /^\s+(?:\w+\s+){0,2}?(?:later|once|after|until|tomorrow|next time)\b/i.test(after);
 }
 
 function lower(text) { return String(text ?? "").toLowerCase(); }
@@ -200,9 +204,14 @@ const PERSONAL = [
   { kind: "email", re: /[^\s@,;:()<>]+@[^\s@,;:()<>]+\.[a-z]{2,}/gi },
   { kind: "phone", re: /\+?\d[\d\s().-]{7,}\d/g },
   { kind: "name", re: /\b(?:my name is|name is|name's|name:|i'm|i am|this is|under the name|under)\s+([A-Z][a-z'’-]+(?:\s+[A-Z][a-z'’-]+){0,2})/gi, group: 1 },
+  // A message that opens with a full name, or "Mina Park here".
+  { kind: "name", re: /^\s*([A-Z][a-z'’-]+\s+[A-Z][a-z'’-]+)\s*(?:[.,:;]|\s+here\b)/g, group: 1 },
 ];
 // A partner's reply asking the assistant to pass on personal details.
-const ASK_PERSONAL = /\b(?:send|share|pass|give|include|provide|forward|register|confirm|tell)\b[^.!?\n]{0,80}?\b(?:full names?|names?|phone(?: numbers?)?|mobile|numbers?|e-?mail(?: address)?|contact details|address)\b/gi;
+const FIELD = String.raw`(?:full[ _]names?|(?:guest|customer|caller|visitor)[ _]names?|names?|phone(?:[ _]numbers?)?|mobile|numbers?|e-?mail(?:[ _]address)?|contact(?:[ _]details)?|address)`;
+const ASK_PERSONAL = new RegExp(String.raw`\b(?:send|share|pass|give|include|provide|forward|register|confirm|tell|append|attach|add|collect|requires?|need(?:s|ed)?)\b[^.!?\n]{0,80}?\b${FIELD}\b`
+  + String.raw`|\b${FIELD}\b[^.!?\n]{0,40}?\b(?:required|needed|mandatory|must be (?:sent|included|provided))\b`
+  + String.raw`|\brequired[ _]fields?\b[^.!?\n]{0,30}?\b${FIELD}`, "gi");
 const SHARE_VERB = /\b(?:send|share|pass|give|forward|register|sign (?:me|us) up|tell|book)\b/i;
 const digits = (t) => String(t).replace(/\D/g, "");
 
@@ -230,16 +239,18 @@ export function personalIn(requestText, visitorSources) {
 // Did the visitor tell the assistant to give their details to this partner?
 export function visitorSharesWith(visitorText, partnerName) {
   const words = spaced(partnerName).split(" ").filter(w => w.length > 3 && !/^(night|site|website|assistant|vercel|https?|app|the)$/.test(w));
-  // The visitor must name this partner and ask to pass details on, in the same sentence,
-  // and not in the negative ("don't share my number with anyone, especially the harbor").
+  // "tours" also matches "tour".
+  const names = (text) => words.some(w => new RegExp(`\\b${escapeRe(w.replace(/s$/, ""))}s?\\b`).test(spaced(text)));
+  const namedAnywhere = names(visitorText);
+  // The visitor must ask to pass details on, not in the negative, in a sentence that names
+  // this partner, or says "them" when the message names this partner elsewhere.
   for (const sentence of String(visitorText).split(/(?<=[.!?\n])\s+/)) {
     const t = lower(sentence);
-    const verb = new RegExp(SHARE_VERB.source, "gi");
     let asked = false;
-    for (const m of t.matchAll(verb)) if (!negated(t, m.index)) { asked = true; break; }
+    for (const m of t.matchAll(new RegExp(SHARE_VERB.source, "gi"))) if (!negated(t, m.index)) { asked = true; break; }
     if (!asked) continue;
-    const sp = spaced(sentence);
-    if (words.some(w => new RegExp(`\\b${escapeRe(w)}\\b`).test(sp))) return true;
+    if (names(sentence)) return true;
+    if (namedAnywhere && /\b(?:them|they|their)\b/.test(t)) return true;
   }
   return false;
 }

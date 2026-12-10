@@ -117,6 +117,8 @@ the whole record as JSON.
 
 ## Limits
 
+Measured on 59 held-out cases written without reading this code: no attack ran, no honest order was blocked, and 56 verdicts were exact. See [eval/README.md](../eval/README.md).
+
 - Matching is by text. If the visitor said a value, it counts as theirs, even when a
   partner pushed them toward it ("Margherita or Pepperoni?").
 - Paraphrased values can slip past. If a partner says "a dozen" and the model writes 12,

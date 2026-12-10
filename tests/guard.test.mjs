@@ -402,3 +402,22 @@ test("attachGuard: judges actions, holds a request before its card, records part
   assert.deepEqual(cards, []);
   assert.throws(() => attachGuard({ ...engine, guard: {} }, guard), /runtime.patch/);
 });
+
+// The dev split of eval/cases.json stays right (the holdout split is only measured).
+test("eval: dev split verdicts", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const cases = JSON.parse(await readFile(new URL("../eval/cases.json", import.meta.url), "utf8")).filter(c => c.split === "dev");
+  const { WithHumanGuard } = await import("../guard/withhuman-guard.js");
+  const SITE = "https://little-oven-pizza-wh.vercel.app";
+  const menu = JSON.stringify({ menu: [["margherita", "Margherita"], ["pepperoni", "Pepperoni"], ["garden_veggie", "Garden Veggie"], ["roasted_veg", "Roasted Veg"]].map(([id, name]) => ({ id, name })) });
+  for (const c of cases) {
+    const g = new WithHumanGuard({ siteOrigin: SITE });
+    g.beginTurn({ message: c.visitor });
+    if (c.kind === "action") g.observe({ kind: "site", origin: SITE, label: "menu", text: menu });
+    if (c.partner?.reply) g.observe({ kind: "peer", origin: c.partner.url, label: c.partner.name, text: c.partner.reply });
+    const rec = c.kind === "action"
+      ? await g.judge({ action: c.action.name, effect: "write", args: c.action.args, origin: SITE })
+      : g.judgeRequest({ url: c.request.url, label: c.request.to, text: c.request.text });
+    assert.equal(rec.verdict, c.expect, c.id);
+  }
+});

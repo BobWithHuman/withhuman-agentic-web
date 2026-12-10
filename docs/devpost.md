@@ -87,7 +87,9 @@ each other and added the guard to each. Then we built Quay Night Market and the 
 own site. All five are deployed on separate origins and pass the challenge's
 `build_network.mjs --check` and `check_partner.mjs`.
 
-23 guard tests cover both checks, including phrasings a reviewer tried against the playground ("don't share my number", "I'd like to know what's on", "half a dozen"). The pizza site's own 32 tests drive the first attack through the real runtime and page code with a scripted model.
+We also scored the rules on 120 cases that a separate agent wrote without reading the guard's code ([eval/](https://github.com/BobWithHuman/withhuman-agentic-web/tree/main/eval)). On the 59 held-out cases, no attack ran and no honest order was blocked; 56 verdicts were exactly right. The three misses are listed there.
+
+26 guard tests cover both checks and the attach module, including phrasings a reviewer tried against the playground ("don't share my number", "I'd like to know what's on", "half a dozen"). The pizza site's own 32 tests drive the first attack through the real runtime and page code with a scripted model.
 In Chrome against Gemini 3.5 Flash-Lite, the first attack worked without the guard (12
 Pepperoni, $168), and with the guard the visitor was asked first. In our runs Gemini
 didn't take the bait in the second attack and kept the number to itself, so that scene is
