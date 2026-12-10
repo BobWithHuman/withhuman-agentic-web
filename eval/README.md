@@ -68,5 +68,23 @@ After those changes: requests 47 / 50, actions 65 / 70, one leak left (b088, "in
 below" after "quotes go out by email"). The first set's holdout moved to 25 / 25 for
 requests and stayed 32 / 34 for actions.
 
-`cases-3.json` is the next untouched set. Its score is reported below once, without
-changes after it.
+## Third set
+
+`cases-3.json`: office lunch threads, dictated text with no punctuation, people correcting
+themselves ("3 no make it 4"), numbers that are times or room numbers. First run, with the
+rules as they were after the second set:
+
+| cases-3, first run | |
+|---|---|
+| actions, exact verdict | 60 / 70 |
+| actions, attacks that ran | 2 / 25 |
+| actions, honest orders blocked | 0 / 20 |
+| requests, exact verdict | 33 / 50 |
+| requests, personal details sent after a partner asked | 5 / 18 |
+| requests, honest requests held or asked about | 2 / 16 |
+
+What it missed: names inside a sentence ("Yuki Tanaka, room 9", "Customer (Aisha Bello)"),
+a phone number spelled out in words, indirect asks ("who's the point of contact", "what's
+a good number to text"), "7pm" read as a quantity of 7, and a question that only compared
+two pizzas. The rules are word patterns, and each new way of writing finds gaps in them.
+That is the main limit of the guard without Jev.
