@@ -11,7 +11,7 @@
   "devDependencies": {
     "playwright-core": "^1.50.0"
   },
-  "version": "0.3.0",
+  "version": "0.3.1",
   "bin": {
     "withhuman-guard": "scripts/add-guard.mjs"
   },

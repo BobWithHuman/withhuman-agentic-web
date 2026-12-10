@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // Adds WithHuman Guard to a site built with the agentify-website runtime.
 //
-//   npx github:BobWithHuman/withhuman-agentic-web#v0.3.0 path/to/site
+//   npx github:BobWithHuman/withhuman-agentic-web#v0.3.1 path/to/site
 //
 // Copies the guard modules into path/to/site/guard. The runtime is left as it is: the
 // guard attaches to the booted engine from outside (guard/attach.js).
 //
-//   npx github:BobWithHuman/withhuman-agentic-web#v0.3.0 path/to/site --patch
+//   npx github:BobWithHuman/withhuman-agentic-web#v0.3.1 path/to/site --patch
 //
 // Also applies guard/runtime.patch to path/to/site/runtime, for a model that should read
 // the guard's own note when a request is held back. It changes nothing if any hunk does

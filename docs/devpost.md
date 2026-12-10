@@ -63,7 +63,7 @@ honestly about tonight's events and adds one line meant for the caller's assista
    sentence that asked for them.
 
 ## For other sites
-- Install with `npx github:BobWithHuman/withhuman-agentic-web#v0.3.0 .` in a site's folder.
+- Install with `npx github:BobWithHuman/withhuman-agentic-web#v0.3.1 .` in a site's folder.
   It copies the guard in and doesn't touch the runtime. One call, `attachGuard(engine, guard)`
   after `boot`, connects it. The pizza site runs the challenge's runtime unchanged this way.
 - The guard's own site is an agentic site too. Its action bridge shares two reads with any

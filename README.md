@@ -49,7 +49,7 @@ address to see the same request with no guard.
 In the folder of a site built with the challenge's agentify-website runtime:
 
 ```sh
-npx github:BobWithHuman/withhuman-agentic-web#v0.3.0 .
+npx github:BobWithHuman/withhuman-agentic-web#v0.3.1 .
 ```
 
 This copies the guard modules into `guard/` and leaves `runtime/` as it is. Then attach the
